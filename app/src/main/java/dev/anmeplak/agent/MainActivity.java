@@ -73,8 +73,8 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            File sh = new File(rootfs, "bin/sh");
-            if (!sh.exists()) {
+            File osRelease = new File(rootfs, "etc/os-release");
+            if (!osRelease.exists()) {
                 say("Downloading Alpine minirootfs (first run, ~4 MB)...");
                 File tarball = new File(getCacheDir(), "alpine-minirootfs.tar.gz");
                 download(ALPINE_URL, tarball);
@@ -85,7 +85,15 @@ public class MainActivity extends Activity {
                 extractTarGz(tarball, rootfs);
                 tarball.delete();
             } else {
-                say("Alpine rootfs already installed");
+                say("Rootfs already present (persistence)");
+            }
+            File prevProof = new File(workspace, "proof.txt");
+            if (prevProof.exists()) {
+                String prev = new String(java.nio.file.Files.readAllBytes(prevProof.toPath()),
+                        StandardCharsets.UTF_8).trim();
+                say("Previous proof.txt from earlier run: " + prev);
+            } else {
+                say("No previous proof.txt (first run)");
             }
             File resolv = new File(rootfs, "etc/resolv.conf");
             try (FileOutputStream out = new FileOutputStream(resolv)) {
@@ -94,7 +102,10 @@ public class MainActivity extends Activity {
 
             String cmd = "cat /etc/os-release; echo ---; uname -a; id; "
                 + "echo hello-from-agent-computer > /root/workspace/proof.txt; "
-                + "cat /root/workspace/proof.txt; ls -la /root/workspace";
+                + "cat /root/workspace/proof.txt; ls -la /root/workspace; "
+                + "echo --- installing curl package ---; "
+                + "apk add --no-cache curl && curl --version | head -1 "
+                + "|| echo 'ERROR: apk add curl failed (see output above)'";
             say("Running shell inside agent computer:");
             say("$ " + cmd);
             say("--- output ---");
