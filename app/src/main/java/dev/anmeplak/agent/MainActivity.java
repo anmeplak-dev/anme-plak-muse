@@ -1,8 +1,13 @@
 package dev.anmeplak.agent;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.system.Os;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -15,17 +20,23 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Stage 1 proof: embedded agent computer.
- * PRoot + loader ship in the APK jniLibs (downloaded at build time, pinned
- * commit + SHA-256, from oonid/pr; GPL, run as separate programs).
- * Alpine minirootfs is downloaded on first run (pinned URL + SHA-256),
- * extracted into app-private storage, and a real shell runs inside it.
+ * Stage 2: manage the embedded agent computer.
+ * PRoot + loader ship in the APK jniLibs (pinned commit + SHA-256 from
+ * oonid/pr; GPL, run as separate programs). Alpine rootfs downloads only
+ * after the user taps the download button (approval before download).
+ * User can run commands inside the environment, snapshot/restore the
+ * workspace, and delete/recreate the environment (snapshots are kept).
  */
 public class MainActivity extends Activity {
     private static final String ALPINE_URL =
@@ -33,93 +44,212 @@ public class MainActivity extends Activity {
     private static final String ALPINE_SHA256 =
         "6bf491907b705caa5fc65773fbbc1d0954530b6c455d4446f670a4c1fdcea489";
 
+    private TextView status;
     private TextView tv;
+    private ScrollView scroll;
+    private EditText input;
+    private Button downloadBtn, runBtn, snapBtn, restoreBtn, deleteBtn;
     private final StringBuilder log = new StringBuilder();
+    private volatile boolean busy = false;
+
+    private File base, rootfs, workspace, snapshots, proot, loader;
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
+        base = new File(getFilesDir(), "agent-computer");
+        rootfs = new File(base, "rootfs");
+        workspace = new File(base, "workspace");
+        snapshots = new File(base, "snapshots");
+        String nativeDir = getApplicationInfo().nativeLibraryDir;
+        proot = new File(nativeDir, "libproot.so");
+        loader = new File(nativeDir, "libproot-loader.so");
+        for (String d : new String[]{"rootfs", "home", "workspace", "shared", "snapshots"}) {
+            new File(base, d).mkdirs();
+        }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(32, 32, 32, 32);
+
+        status = new TextView(this);
+        root.addView(status);
+
+        downloadBtn = new Button(this);
+        downloadBtn.setText("Download Alpine (~4 MB)");
+        downloadBtn.setOnClickListener(v -> startTask(this::setupEnv));
+        root.addView(downloadBtn);
+
+        input = new EditText(this);
+        input.setHint("command, e.g. echo hi; ls /root/workspace");
+        input.setSingleLine(false);
+        root.addView(input);
+
+        LinearLayout row = new LinearLayout(this);
+        runBtn = button(row, "Run", v -> {
+            String cmd = input.getText().toString().trim();
+            if (!cmd.isEmpty()) startTask(() -> runCommand(cmd));
+        });
+        snapBtn = button(row, "Snapshot", v -> startTask(this::snapshot));
+        restoreBtn = button(row, "Restore", v -> startTask(this::restore));
+        deleteBtn = button(row, "Delete env", v -> confirmDelete());
+        root.addView(row);
+
         tv = new TextView(this);
-        tv.setPadding(48, 48, 48, 48);
         tv.setTextIsSelectable(true);
-        ScrollView sv = new ScrollView(this);
-        sv.addView(tv);
-        setContentView(sv);
-        new Thread(this::runProof).start();
+        scroll = new ScrollView(this);
+        scroll.addView(tv);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+
+        say("Agent Computer - Stage 2 (v5)");
+        refreshStatus();
+    }
+
+    private Button button(LinearLayout parent, String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setOnClickListener(l);
+        parent.addView(b, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return b;
+    }
+
+    private boolean envExists() {
+        return new File(rootfs, "etc/os-release").exists();
+    }
+
+    private void refreshStatus() {
+        new Thread(() -> {
+            boolean exists = envExists();
+            long rootMb = dirSize(rootfs) / (1024 * 1024);
+            long wsMb = dirSize(workspace) / (1024 * 1024);
+            File[] snaps = snapshots.listFiles((d, n) -> n.endsWith(".tar.gz"));
+            int snapCount = snaps == null ? 0 : snaps.length;
+            String text = "Environment: " + (exists ? "ready" : "not downloaded")
+                + " | rootfs " + rootMb + " MB, workspace " + wsMb + " MB"
+                + " | snapshots: " + snapCount
+                + " | PRoot present: " + proot.exists();
+            runOnUiThread(() -> {
+                status.setText(text);
+                downloadBtn.setVisibility(exists ? View.GONE : View.VISIBLE);
+                boolean en = exists && !busy;
+                runBtn.setEnabled(en);
+                snapBtn.setEnabled(en);
+                restoreBtn.setEnabled(exists && snapCount > 0 && !busy);
+                deleteBtn.setEnabled(exists && !busy);
+                downloadBtn.setEnabled(!busy);
+            });
+        }).start();
+    }
+
+    private long dirSize(File f) {
+        if (f == null || !f.exists() || Files.isSymbolicLink(f.toPath())) return 0;
+        if (f.isFile()) return f.length();
+        long total = 0;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) total += dirSize(k);
+        return total;
+    }
+
+    private interface Task { void run() throws Exception; }
+
+    private void startTask(Task t) {
+        if (busy) return;
+        busy = true;
+        refreshStatus();
+        new Thread(() -> {
+            try { t.run(); }
+            catch (Exception e) { say("ERROR: " + e); }
+            busy = false;
+            refreshStatus();
+        }).start();
     }
 
     private void say(String line) {
         runOnUiThread(() -> {
             log.append(line).append("\n");
             tv.setText(log.toString());
+            scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
         });
     }
 
-    private void runProof() {
-        try {
-            File base = new File(getFilesDir(), "agent-computer");
-            File rootfs = new File(base, "rootfs");
-            File workspace = new File(base, "workspace");
-            for (String d : new String[]{"rootfs", "home", "workspace", "shared", "snapshots"}) {
-                File f = new File(base, d);
-                if (!f.mkdirs() && !f.isDirectory()) throw new Exception("cannot create " + d);
-            }
-            String nativeDir = getApplicationInfo().nativeLibraryDir;
-            File proot = new File(nativeDir, "libproot.so");
-            File loader = new File(nativeDir, "libproot-loader.so");
-            say("Agent Computer - Stage 1");
-            say("PRoot present: " + proot.exists() + ", loader present: " + loader.exists());
-            if (!proot.exists() || !loader.exists()) {
-                say("ERROR: PRoot binaries missing from APK");
-                return;
-            }
+    /** Runs only after the user taps the download button (approval). */
+    private void setupEnv() throws Exception {
+        if (!proot.exists() || !loader.exists()) throw new Exception("PRoot binaries missing from APK");
+        say("Downloading Alpine minirootfs (~4 MB)...");
+        File tarball = new File(getCacheDir(), "alpine-minirootfs.tar.gz");
+        download(ALPINE_URL, tarball);
+        String sha = sha256(tarball);
+        say("SHA-256 ok: " + sha.equals(ALPINE_SHA256));
+        if (!sha.equals(ALPINE_SHA256)) throw new Exception("Alpine checksum mismatch");
+        say("Extracting rootfs...");
+        extractTarGz(tarball, rootfs);
+        tarball.delete();
+        writeResolv();
+        say("Environment ready. Type a command and tap Run.");
+    }
 
-            File osRelease = new File(rootfs, "etc/os-release");
-            if (!osRelease.exists()) {
-                say("Downloading Alpine minirootfs (first run, ~4 MB)...");
-                File tarball = new File(getCacheDir(), "alpine-minirootfs.tar.gz");
-                download(ALPINE_URL, tarball);
-                String sha = sha256(tarball);
-                say("SHA-256 ok: " + sha.equals(ALPINE_SHA256));
-                if (!sha.equals(ALPINE_SHA256)) throw new Exception("Alpine checksum mismatch");
-                say("Extracting rootfs...");
-                extractTarGz(tarball, rootfs);
-                tarball.delete();
-            } else {
-                say("Rootfs already present (persistence)");
-            }
-            File prevProof = new File(workspace, "proof.txt");
-            if (prevProof.exists()) {
-                String prev = new String(java.nio.file.Files.readAllBytes(prevProof.toPath()),
-                        StandardCharsets.UTF_8).trim();
-                say("Previous proof.txt from earlier run: " + prev);
-            } else {
-                say("No previous proof.txt (first run)");
-            }
-            File resolv = new File(rootfs, "etc/resolv.conf");
-            try (FileOutputStream out = new FileOutputStream(resolv)) {
-                out.write("nameserver 1.1.1.1\nnameserver 8.8.8.8\n".getBytes(StandardCharsets.UTF_8));
-            }
-
-            String cmd = "cat /etc/os-release; echo ---; uname -a; id; "
-                + "echo hello-from-agent-computer > /root/workspace/proof.txt; "
-                + "cat /root/workspace/proof.txt; ls -la /root/workspace; "
-                + "echo --- installing curl package ---; "
-                + "apk add --no-cache curl && curl --version | head -1 "
-                + "|| echo 'ERROR: apk add curl failed (see output above)'";
-            say("Running shell inside agent computer:");
-            say("$ " + cmd);
-            say("--- output ---");
-            int exit = runProot(proot, loader, rootfs, workspace, cmd);
-            say("--- exit code: " + exit + " ---");
-            File proof = new File(workspace, "proof.txt");
-            say("proof.txt persisted in workspace: " + proof.exists());
-        } catch (Exception e) {
-            say("ERROR: " + e);
+    private void writeResolv() throws Exception {
+        try (FileOutputStream out = new FileOutputStream(new File(rootfs, "etc/resolv.conf"))) {
+            out.write("nameserver 1.1.1.1\nnameserver 8.8.8.8\n".getBytes(StandardCharsets.UTF_8));
         }
     }
 
-    private int runProot(File proot, File loader, File rootfs, File workspace, String cmd)
-            throws Exception {
+    private void runCommand(String cmd) throws Exception {
+        writeResolv();
+        say("$ " + cmd);
+        int exit = runProot(cmd);
+        say("--- exit code: " + exit + " ---");
+    }
+
+    private void snapshot() throws Exception {
+        String ts = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+        String name = "workspace-" + ts + ".tar.gz";
+        say("Creating snapshot " + name + " ...");
+        int exit = runProot("tar czf /root/snapshots/" + name + " -C /root workspace");
+        File f = new File(snapshots, name);
+        say("Snapshot exit code: " + exit + ", file: snapshots/" + name
+            + ", size: " + (f.exists() ? f.length() : 0) + " bytes");
+    }
+
+    private void restore() throws Exception {
+        File[] snaps = snapshots.listFiles((d, n) -> n.endsWith(".tar.gz"));
+        if (snaps == null || snaps.length == 0) { say("No snapshot to restore"); return; }
+        Arrays.sort(snaps, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        String name = snaps[0].getName();
+        say("Restoring latest snapshot " + name + " ...");
+        int exit = runProot("tar xzf /root/snapshots/" + name + " -C /root && ls -la /root/workspace");
+        say("Restore exit code: " + exit);
+    }
+
+    private void confirmDelete() {
+        new AlertDialog.Builder(this)
+            .setTitle("Delete environment?")
+            .setMessage("Deletes rootfs and workspace. Snapshots are kept. "
+                + "You can download Alpine again to recreate it.")
+            .setPositiveButton("Delete", (d, w) -> startTask(() -> {
+                say("Deleting environment (snapshots kept)...");
+                deleteRec(rootfs);
+                deleteRec(workspace);
+                rootfs.mkdirs();
+                workspace.mkdirs();
+                say("Environment deleted. Tap Download Alpine to recreate it.");
+            }))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void deleteRec(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteRec(k);
+        }
+        f.delete();
+    }
+
+    private int runProot(String cmd) throws Exception {
         List<String> args = new ArrayList<>();
         args.add(proot.getAbsolutePath());
         args.add("--link2symlink");
@@ -129,6 +259,7 @@ public class MainActivity extends Activity {
         args.add("-b"); args.add("/proc");
         args.add("-b"); args.add("/sys");
         args.add("-b"); args.add(workspace.getAbsolutePath() + ":/root/workspace");
+        args.add("-b"); args.add(snapshots.getAbsolutePath() + ":/root/snapshots");
         args.add("-w"); args.add("/root");
         args.add("/bin/sh"); args.add("-lc"); args.add(cmd);
 
