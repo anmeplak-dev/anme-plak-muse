@@ -32,6 +32,7 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Stage 2: manage the embedded agent computer.
+ * Stage 3: discovery search (GitHub + MCP registry, suitability ranking).
  * PRoot + loader ship in the APK jniLibs (pinned commit + SHA-256 from
  * oonid/pr; GPL, run as separate programs). Alpine rootfs downloads only
  * after the user taps the download button (approval before download).
@@ -48,7 +49,8 @@ public class MainActivity extends Activity {
     private TextView tv;
     private ScrollView scroll;
     private EditText input;
-    private Button downloadBtn, runBtn, snapBtn, restoreBtn, deleteBtn;
+    private Button downloadBtn, runBtn, snapBtn, restoreBtn, deleteBtn, searchBtn;
+    private EditText searchInput;
     private final StringBuilder log = new StringBuilder();
     private volatile boolean busy = false;
 
@@ -79,6 +81,18 @@ public class MainActivity extends Activity {
         downloadBtn.setOnClickListener(v -> startTask(this::setupEnv));
         root.addView(downloadBtn);
 
+        searchInput = new EditText(this);
+        searchInput.setHint("search tools/skills, e.g. pdf tools (ابحث عن أداة)");
+        searchInput.setSingleLine(true);
+        root.addView(searchInput);
+        searchBtn = new Button(this);
+        searchBtn.setText("Search (بحث)");
+        searchBtn.setOnClickListener(v -> {
+            String q = searchInput.getText().toString().trim();
+            if (!q.isEmpty()) startTask(() -> Search.run(q, this::say));
+        });
+        root.addView(searchBtn);
+
         input = new EditText(this);
         input.setHint("command, e.g. echo hi; ls /root/workspace");
         input.setSingleLine(false);
@@ -102,7 +116,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
-        say("Agent Computer - Stage 2 (v5)");
+        say("Agent Computer - Stage 3 (v6)");
         refreshStatus();
     }
 
@@ -139,6 +153,7 @@ public class MainActivity extends Activity {
                 restoreBtn.setEnabled(exists && snapCount > 0 && !busy);
                 deleteBtn.setEnabled(exists && !busy);
                 downloadBtn.setEnabled(!busy);
+                searchBtn.setEnabled(!busy);
             });
         }).start();
     }
