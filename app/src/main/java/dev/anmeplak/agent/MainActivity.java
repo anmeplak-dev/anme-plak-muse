@@ -30,9 +30,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
+import org.json.JSONObject;
+
 /**
  * Stage 2: manage the embedded agent computer.
  * Stage 3: discovery search (GitHub + MCP registry, suitability ranking).
+ * Stage 4: one-command install of a GitHub tool into workspace/tools,
+ * only after an explicit approval dialog showing size/license/commit;
+ * pinned by commit SHA in PIN.txt + registry.txt, removable cleanly.
+ * Downloaded tools get no secrets: the shell environment is cleared.
  * PRoot + loader ship in the APK jniLibs (pinned commit + SHA-256 from
  * oonid/pr; GPL, run as separate programs). Alpine rootfs downloads only
  * after the user taps the download button (approval before download).
@@ -50,7 +56,8 @@ public class MainActivity extends Activity {
     private ScrollView scroll;
     private EditText input;
     private Button downloadBtn, runBtn, snapBtn, restoreBtn, deleteBtn, searchBtn;
-    private EditText searchInput;
+    private Button installBtn, removeBtn;
+    private EditText searchInput, installInput;
     private final StringBuilder log = new StringBuilder();
     private volatile boolean busy = false;
 
@@ -93,6 +100,18 @@ public class MainActivity extends Activity {
         });
         root.addView(searchBtn);
 
+        installInput = new EditText(this);
+        installInput.setHint("install owner/repo, e.g. hanweg/mcp-pdf-tools (تثبيت أداة)");
+        installInput.setSingleLine(true);
+        root.addView(installInput);
+        LinearLayout irow = new LinearLayout(this);
+        installBtn = button(irow, "Install (تثبيت)", v -> {
+            String name = installInput.getText().toString().trim();
+            if (!name.isEmpty()) startTask(() -> prepareInstall(name));
+        });
+        removeBtn = button(irow, "Remove (حذف)", v -> confirmRemove());
+        root.addView(irow);
+
         input = new EditText(this);
         input.setHint("command, e.g. echo hi; ls /root/workspace");
         input.setSingleLine(false);
@@ -116,7 +135,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
-        say("Agent Computer - Stage 3 (v6)");
+        say("Agent Computer - Stage 4 (v8)");
         refreshStatus();
     }
 
@@ -154,6 +173,8 @@ public class MainActivity extends Activity {
                 deleteBtn.setEnabled(exists && !busy);
                 downloadBtn.setEnabled(!busy);
                 searchBtn.setEnabled(!busy);
+                installBtn.setEnabled(en);
+                removeBtn.setEnabled(en);
             });
         }).start();
     }
@@ -236,6 +257,179 @@ public class MainActivity extends Activity {
         say("Restoring latest snapshot " + name + " ...");
         int exit = runProot("tar xzf /root/snapshots/" + name + " -C /root && ls -la /root/workspace");
         say("Restore exit code: " + exit);
+    }
+
+
+    private static final java.util.regex.Pattern REPO_RE =
+        java.util.regex.Pattern.compile("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
+    private static final long LARGE_KB = 200L * 1024;
+
+    /** Fetch metadata, then ask explicit approval. Nothing downloads yet. */
+    private void prepareInstall(String fullName) throws Exception {
+        if (!REPO_RE.matcher(fullName).matches()) {
+            say("Invalid name. Use owner/repo, e.g. hanweg/mcp-pdf-tools");
+            return;
+        }
+        say("Checking " + fullName + " on GitHub...");
+        JSONObject repo = new JSONObject(httpGet(
+            "https://api.github.com/repos/" + fullName));
+        long sizeKb = repo.optLong("size", 0);
+        String branch = repo.optString("default_branch", "main");
+        JSONObject lic = repo.optJSONObject("license");
+        String license = lic == null ? "none stated"
+            : lic.optString("spdx_id", "none stated");
+        String desc = repo.optString("description", "");
+        String url = repo.optString("html_url", "https://github.com/" + fullName);
+        JSONObject commit = new JSONObject(httpGet(
+            "https://api.github.com/repos/" + fullName + "/commits/" + branch));
+        String sha = commit.optString("sha", "");
+        long freeMb = base.getUsableSpace() / (1024 * 1024);
+        long sizeMb = Math.max(1, sizeKb / 1024);
+        if (sizeKb * 1024 > base.getUsableSpace()) {
+            say("Not enough free space: tool ~" + sizeMb + " MB, free " + freeMb + " MB");
+            return;
+        }
+        String name = fullName.substring(fullName.indexOf('/') + 1);
+        boolean already = new File(toolsDir(), name).exists();
+        StringBuilder msg = new StringBuilder();
+        msg.append(fullName).append("\n");
+        if (!desc.isEmpty() && !"null".equals(desc)) msg.append(desc).append("\n");
+        msg.append("Size: ~").append(sizeMb).append(" MB (free: ")
+           .append(freeMb).append(" MB)\n");
+        msg.append("License: ").append(license).append("\n");
+        msg.append("Branch: ").append(branch).append(" @ ")
+           .append(sha.length() > 7 ? sha.substring(0, 7) : sha).append(" (pinned)\n");
+        msg.append(url);
+        if (already) msg.append("\n\nAlready installed: it will be replaced.");
+        if (sizeKb > LARGE_KB) {
+            msg.append("\n\nWARNING: large tool (>200 MB) for this phone. ")
+               .append("Install only if you are sure.");
+        }
+        runOnUiThread(() -> new AlertDialog.Builder(this)
+            .setTitle("Install this tool? (تثبيت؟)")
+            .setMessage(msg.toString())
+            .setPositiveButton("Approve & install",
+                (d, w) -> startTask(() -> doInstall(fullName, name, branch, sha)))
+            .setNegativeButton("Cancel", (d, w) -> say("Install cancelled."))
+            .show());
+    }
+
+    private File toolsDir() { return new File(workspace, "tools"); }
+
+    private void doInstall(String fullName, String name, String branch, String sha)
+            throws Exception {
+        writeResolv();
+        File dest = new File(toolsDir(), name);
+        say("Downloading " + fullName + " @ "
+            + (sha.length() > 7 ? sha.substring(0, 7) : sha) + " ...");
+        File tarball = new File(getCacheDir(), name + ".tar.gz");
+        download("https://codeload.github.com/" + fullName + "/tar.gz/" + sha, tarball);
+        say("Downloaded " + (tarball.length() / 1024) + " KB. Extracting...");
+        deleteRec(dest);
+        dest.mkdirs();
+        extractTarGz(tarball, dest, true);
+        tarball.delete();
+        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        writeText(new File(dest, "PIN.txt"),
+            "repo=" + fullName + "\nbranch=" + branch + "\ncommit=" + sha
+            + "\ninstalled=" + date + "\nurl=https://github.com/" + fullName + "\n");
+        updateRegistry(name, fullName + " " + sha + " " + date);
+        say("Installed to workspace/tools/" + name + ". Verifying...");
+        int exit = runProot("cd /root/workspace/tools/" + name
+            + " && echo files: $(find . -type f | wc -l) && du -sh ."
+            + " && ls -d README* package.json pyproject.toml requirements.txt"
+            + " setup.py Cargo.toml go.mod 2>/dev/null; true");
+        say("Verify exit code: " + exit);
+        say(detectType(dest));
+        say("Done. Tool pinned in PIN.txt, listed in tools/registry.txt.");
+    }
+
+    private String detectType(File dest) {
+        if (new File(dest, "requirements.txt").exists())
+            return "Detected: Python (requirements.txt). Dependencies NOT installed "
+                + "automatically. Next command when ready: "
+                + "cd /root/workspace/tools/" + dest.getName()
+                + " && apk add python3 py3-pip && pip install -r requirements.txt";
+        if (new File(dest, "pyproject.toml").exists() || new File(dest, "setup.py").exists())
+            return "Detected: Python package. Next command when ready: "
+                + "cd /root/workspace/tools/" + dest.getName()
+                + " && apk add python3 py3-pip && pip install .";
+        if (new File(dest, "package.json").exists())
+            return "Detected: Node.js. Next command when ready: "
+                + "cd /root/workspace/tools/" + dest.getName()
+                + " && apk add nodejs npm && npm install";
+        if (new File(dest, "Cargo.toml").exists())
+            return "Detected: Rust. Building on this phone is heavy; "
+                + "prefer a prebuilt release if available.";
+        if (new File(dest, "go.mod").exists())
+            return "Detected: Go. Next command when ready: "
+                + "cd /root/workspace/tools/" + dest.getName()
+                + " && apk add go && go build ./...";
+        return "Detected: plain files/scripts. See its README inside the tool folder.";
+    }
+
+    private void confirmRemove() {
+        String raw = installInput.getText().toString().trim();
+        String name = raw.contains("/") ? raw.substring(raw.indexOf('/') + 1) : raw;
+        if (!name.matches("^[A-Za-z0-9_.-]+$")) {
+            say("Type owner/repo (or tool name) above, then tap Remove.");
+            return;
+        }
+        File dest = new File(toolsDir(), name);
+        if (!dest.exists()) { say("Tool not installed: " + name); return; }
+        new AlertDialog.Builder(this)
+            .setTitle("Remove tool?")
+            .setMessage("Deletes workspace/tools/" + name + " only.")
+            .setPositiveButton("Remove", (d, w) -> startTask(() -> {
+                deleteRec(dest);
+                updateRegistry(name, null);
+                say("Removed tool: " + name);
+            }))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    /** registry.txt: one line per tool "name repo sha date"; null line removes. */
+    private void updateRegistry(String name, String rest) throws Exception {
+        File reg = new File(toolsDir(), "registry.txt");
+        reg.getParentFile().mkdirs();
+        StringBuilder out = new StringBuilder();
+        if (reg.exists()) {
+            String old = new String(Files.readAllBytes(reg.toPath()), StandardCharsets.UTF_8);
+            for (String line : old.split("\n")) {
+                if (!line.trim().isEmpty() && !line.startsWith(name + " "))
+                    out.append(line).append("\n");
+            }
+        }
+        if (rest != null) out.append(name).append(" ").append(rest).append("\n");
+        writeText(reg, out.toString());
+    }
+
+    private void writeText(File f, String text) throws Exception {
+        f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            o.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private String httpGet(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(30000);
+        c.setReadTimeout(60000);
+        c.setRequestProperty("User-Agent", "anme-plak-agent-computer");
+        c.setRequestProperty("Accept", "application/vnd.github+json");
+        int code = c.getResponseCode();
+        if (code == 404) throw new Exception("not found on GitHub (404): " + url);
+        if (code == 403 || code == 429)
+            throw new Exception("GitHub rate limit, wait a minute and retry");
+        if (code != 200) throw new Exception("GitHub HTTP " + code);
+        try (InputStream in = c.getInputStream()) {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toString("UTF-8");
+        }
     }
 
     private void confirmDelete() {
@@ -323,6 +517,10 @@ public class MainActivity extends Activity {
 
     /** Minimal ustar reader: files, dirs, symlinks, hardlinks, pax/gnu long names. */
     private void extractTarGz(File tarball, File destDir) throws Exception {
+        extractTarGz(tarball, destDir, false);
+    }
+
+    private void extractTarGz(File tarball, File destDir, boolean stripFirst) throws Exception {
         String destCanon = destDir.getCanonicalPath();
         try (InputStream raw = new GZIPInputStream(new FileInputStream(tarball))) {
             byte[] header = new byte[512];
@@ -354,6 +552,13 @@ public class MainActivity extends Activity {
                 }
                 if (longName != null) { name = longName; longName = null; }
                 if (name.startsWith("./")) name = name.substring(2);
+                if (stripFirst) {
+                    int slash = name.indexOf('/');
+                    name = slash < 0 ? "" : name.substring(slash + 1);
+                    if (link.startsWith("./")) link = link.substring(2);
+                    int ls = link.indexOf('/');
+                    if (type == '1' && ls >= 0) link = link.substring(ls + 1);
+                }
                 if (name.isEmpty()) { skipFully(raw, padded(size)); continue; }
 
                 File out = new File(destDir, name);
