@@ -28,4 +28,4 @@ val renameApk = tasks.register<Copy>("renameApk") {
         layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile.delete()
     }
 }
-tasks.named("assembleDebug") { finalizedBy(renameApk) }
+tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(renameApk) }
