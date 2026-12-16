@@ -1,1 +1,24 @@
-
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch PRoot binaries (oonid/pr, pinned commit, SHA-256 verified)
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          base=https://raw.githubusercontent.com/oonid/pr/863c117c91be5e87a7d4253d9f1a14e30cb73c9a/android/proot-engine/src/main/jniLibs/arm64-v8a
+          curl -fsSL -o app/src/main/jniLibs/arm64-v8a/libproot.so $base/libproot.so
+          curl -fsSL -o app/src/main/jniLibs/arm64-v8a/libproot-loader.so $base/libproot-loader.so
+          echo "1e97a7fa6d9a52c808c34ed4a54982a634d2c6ec42e6c87ec28e19e44ed3b2fe  app/src/main/jniLibs/arm64-v8a/libproot.so" | sha256sum -c -
+          echo "e427c4fac91d18a197e6624e5907b408b1868f86de9022f06e8f39448b991fe1  app/src/main/jniLibs/arm64-v8a/libproot-loader.so" | sha256sum -c -
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-computer-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
