@@ -1,5 +1,3 @@
-import org.gradle.api.tasks.Copy
-
 plugins { id("com.android.application") }
 android {
     namespace = "dev.anmeplak.agent"
@@ -18,13 +16,14 @@ android {
 }
 
 // APK filename: agent-computer-<versionCode>.apk (keep number in sync with versionCode)
-val renameApk = tasks.register<Copy>("renameApk") {
-    from(layout.buildDirectory.dir("outputs/apk/debug"))
-    include("app-debug.apk")
-    into(layout.buildDirectory.dir("outputs/apk/debug"))
-    rename { "agent-computer-4.apk" }
+tasks.matching { it.name == "assembleDebug" }.configureEach {
     doLast {
-        file(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")).delete()
+        val dir = layout.buildDirectory.dir("outputs/apk/debug").get().asFile
+        val src = java.io.File(dir, "app-debug.apk")
+        val dst = java.io.File(dir, "agent-computer-4.apk")
+        if (src.exists()) {
+            dst.delete()
+            src.renameTo(dst)
+        }
     }
 }
-tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(renameApk) }
