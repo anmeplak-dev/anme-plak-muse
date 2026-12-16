@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
         outer.addView(root);
         setContentView(outer);
 
-        say("Agent Computer - Stage 5 (v9): brain");
+        say("Agent Computer - Stage 5 (v10): brain");
         refreshStatus();
     }
 
