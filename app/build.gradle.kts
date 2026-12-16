@@ -1,4 +1,8 @@
 plugins { id("com.android.application") }
+
+// Sequential release number: bump by 1 every release. APK is named after it.
+val appVersionCode = 4
+
 android {
     namespace = "dev.anmeplak.agent"
     compileSdk = 35
@@ -6,7 +10,7 @@ android {
         applicationId = "dev.anmeplak.agent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
+        versionCode = appVersionCode
         versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -18,7 +22,7 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("agent-computer-${variant.versionCode.get()}.apk")
+            output.outputFileName.set("agent-computer-$appVersionCode.apk")
         }
     }
 }
