@@ -55,15 +55,14 @@ public class Brain {
 
     public List<String> freeModels() { return freeModels; }
 
-    /** Fetch + filter free models, print numbered top list, remember ids. */
+    /** Fetch free text-chat models, rank, print numbered list, remember ids. */
     public void listModels(Say say) throws Exception {
         say.say("Fetching free models from OpenRouter...");
         JSONObject root = new JSONObject(http("GET", MODELS_URL, null, null));
         JSONArray data = root.optJSONArray("data");
-        freeModels.clear();
-        List<String> lines = new ArrayList<>();
+        List<JSONObject> cand = new ArrayList<>();
         if (data != null) {
-            for (int i = 0; i < data.length() && freeModels.size() < 15; i++) {
+            for (int i = 0; i < data.length(); i++) {
                 JSONObject m = data.optJSONObject(i);
                 if (m == null) continue;
                 String id = m.optString("id", "");
@@ -72,22 +71,65 @@ public class Brain {
                     && isZero(pricing.optString("prompt", ""))
                     && isZero(pricing.optString("completion", ""));
                 if (!id.endsWith(":free") && !freePrice) continue;
-                long ctx = m.optLong("context_length", 0);
-                freeModels.add(id);
-                lines.add(freeModels.size() + ". " + id
-                    + (ctx > 0 ? "  (context " + (ctx / 1000) + "k)" : ""));
+                if (!isTextChat(m)) continue;
+                cand.add(m);
             }
         }
+        cand.sort((a, b) -> Double.compare(score(b), score(a)));
+        freeModels.clear();
+        List<String> lines = new ArrayList<>();
+        for (JSONObject m : cand) {
+            if (freeModels.size() >= 15) break;
+            String id = m.optString("id", "");
+            long ctx = m.optLong("context_length", 0);
+            freeModels.add(id);
+            lines.add(freeModels.size() + ". " + id
+                + (ctx > 0 ? "  (context " + (ctx / 1000) + "k)" : ""));
+        }
         if (freeModels.isEmpty()) {
-            say.say("No free models returned. Try again later.");
+            say.say("No free text models returned. Try again later.");
             return;
         }
-        say.say("=== Free models (النماذج المجانية) ===");
-        for (String l : lines) say.say(l);
+        // If previous selection is unsuitable/filtered out, auto-select first.
         String sel = selectedModel();
-        say.say(sel.isEmpty()
-            ? "Type a number above and tap Select model."
-            : "Selected now: " + sel);
+        if (sel.isEmpty() || !freeModels.contains(sel)) {
+            selectModel(freeModels.get(0));
+            sel = freeModels.get(0);
+            say.say("Auto-selected first suitable model: " + sel);
+        }
+        say.say("=== Free text models (النماذج المجانية) ===");
+        for (String l : lines) say.say(l);
+        say.say("Selected now: " + sel);
+    }
+
+    /** Text-chat only: output must be text alone; exclude non-chat ids. */
+    private static boolean isTextChat(JSONObject m) {
+        String id = m.optString("id", "").toLowerCase();
+        for (String bad : new String[]{"lyria", "toolcall", "audio", "image",
+                "embed", "rerank", "whisper", "tts", "music", "video-gen"})
+            if (id.contains(bad)) return false;
+        JSONObject arch = m.optJSONObject("architecture");
+        if (arch != null) {
+            JSONArray out = arch.optJSONArray("output_modalities");
+            if (out != null && out.length() > 0) {
+                // require text output and nothing else (no audio/image out)
+                return out.length() == 1 && "text".equals(out.optString(0));
+            }
+            String modality = arch.optString("modality", "");
+            if (!modality.isEmpty()) return modality.endsWith("->text");
+        }
+        return true; // no architecture info: id heuristics above already applied
+    }
+
+    /** Rank: known chat families first, then larger context. */
+    private static double score(JSONObject m) {
+        String id = m.optString("id", "").toLowerCase();
+        double s = Math.log10(Math.max(1000, m.optLong("context_length", 0)));
+        for (String fam : new String[]{"glm", "gemma", "nemotron", "llama",
+                "qwen", "deepseek", "mistral", "flint", "lfm", "gpt-oss"})
+            if (id.contains(fam)) { s += 3; break; }
+        if (id.startsWith("openrouter/free")) s += 1;
+        return s;
     }
 
     private static boolean isZero(String s) {
@@ -95,7 +137,7 @@ public class Brain {
         catch (Exception e) { return false; }
     }
 
-    /** Ask selected model; on 429/error fall through to next free models (max 3). */
+    /** Ask selected model; on 429/error fall through to next free models (max 6). */
     public void ask(String question, Say say) throws Exception {
         if (!hasKey()) {
             say.say("No API key saved. Paste your OpenRouter key above and tap Save key.");
@@ -107,11 +149,11 @@ public class Brain {
 
         List<String> order = new ArrayList<>();
         String sel = selectedModel();
-        if (!sel.isEmpty()) order.add(sel);
+        if (!sel.isEmpty() && freeModels.contains(sel)) order.add(sel);
         for (String id : freeModels) if (!order.contains(id)) order.add(id);
 
         Exception last = null;
-        int attempts = Math.min(3, order.size());
+        int attempts = Math.min(6, order.size());
         for (int i = 0; i < attempts; i++) {
             String model = order.get(i);
             try {
