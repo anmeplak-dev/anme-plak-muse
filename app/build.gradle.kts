@@ -19,10 +19,13 @@ android {
 }
 
 // APK filename carries the sequential versionCode: agent-computer-<versionCode>.apk
-androidComponents {
-    onVariants { variant ->
-        variant.outputs.forEach { output ->
-            output.outputFileName.set("agent-computer-$appVersionCode.apk")
-        }
+val renameApk = tasks.register<Copy>("renameApk") {
+    from(layout.buildDirectory.dir("outputs/apk/debug"))
+    include("app-debug.apk")
+    into(layout.buildDirectory.dir("outputs/apk/debug"))
+    rename { "agent-computer-$appVersionCode.apk" }
+    doLast {
+        layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile.delete()
     }
 }
+tasks.named("assembleDebug") { finalizedBy(renameApk) }
