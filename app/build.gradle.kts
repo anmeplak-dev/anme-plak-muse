@@ -3,7 +3,7 @@ plugins { id("com.android.application") }
 // Stable debug signing: decode the committed debug keystore (debug only,
 // public repo, standard android/debugkey passwords) so upgrades install
 // over the old app without uninstalling.
-val debugKeystore = layout.buildDirectory.file("debug.p12").get().asFile
+val debugKeystore = layout.buildDirectory.file("debug.keystore").get().asFile
 val decodeDebugKeystore by tasks.registering {
     val src = rootProject.file("debug-keystore.b64.txt")
     inputs.file(src)
@@ -31,7 +31,6 @@ android {
     signingConfigs {
         getByName("debug") {
             storeFile = debugKeystore
-            storeType = "PKCS12"
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
