@@ -12,22 +12,34 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
 /**
  * Stage 3: discovery search. Finds candidate tools/skills/connectors on
  * GitHub (and the official MCP registry) and ranks by suitability for
- * this user/device -- relevance, recency, small size, license -- with
- * popularity (stars) only a minor factor, never the deciding one.
+ * this user/device. Relevance dominates (55/100): a candidate must match
+ * a query word in name/description/topics or it is dropped, list/awesome
+ * collections are excluded unless asked for, and stars count for at
+ * most 5 points so fame can never outrank a real match.
  */
 public class Search {
     public interface Log { void say(String line); }
 
+    private static final Set<String> GENERIC = new HashSet<>(Arrays.asList(
+        "tool", "tools", "app", "apps", "library", "lib", "framework",
+        "software", "program", "utility", "utilities", "open", "source",
+        "free", "best", "simple", "easy", "the", "for", "and", "with"));
+
     private static class Candidate {
-        String name, desc, lang, license, url, pushed, reason;
+        String name, desc, lang, license, url, pushed, reason, topics;
         long stars, sizeKb;
         double score;
     }
@@ -37,7 +49,7 @@ public class Search {
         try {
             List<Candidate> cands = github(query, log);
             if (cands.isEmpty()) {
-                log.say("No GitHub results. Try other words (English works best).");
+                log.say("No relevant GitHub results. Try other words (English works best).");
             } else {
                 Collections.sort(cands, (a, b) -> Double.compare(b.score, a.score));
                 log.say("=== Top candidates (ranked by suitability, not fame) ===");
@@ -64,16 +76,26 @@ public class Search {
     }
 
     private static List<Candidate> github(String query, Log log) throws Exception {
-        String q = URLEncoder.encode(query + " in:name,description,readme", "UTF-8");
-        String url = "https://api.github.com/search/repositories?q=" + q
-            + "&sort=stars&order=desc&per_page=20";
-        JSONObject root = new JSONObject(httpGet(url, "application/vnd.github+json"));
-        JSONArray items = root.optJSONArray("items");
+        String[] tokens = tokens(query);
+        boolean wantsList = false;
+        for (String t : tokens) if (t.equals("list") || t.equals("awesome")) wantsList = true;
+
+        // Two calls max (unauthenticated rate limit ~10/min):
+        // 1) words in name/description/topics, best-match order (NOT stars,
+        //    so the candidate pool itself is not fame-biased);
+        // 2) exact phrase in name/description for multiword queries.
+        Map<String, JSONObject> byName = new LinkedHashMap<>();
+        fetchInto(byName, query + " in:name,description,topics", 30);
+        if (tokens.length > 1) {
+            try {
+                fetchInto(byName, "\"" + query.trim() + "\" in:name,description", 20);
+            } catch (Exception e) {
+                log.say("(phrase search skipped: " + e.getMessage() + ")");
+            }
+        }
+
         List<Candidate> out = new ArrayList<>();
-        if (items == null) return out;
-        String[] tokens = query.toLowerCase(Locale.US).split("\\s+");
-        for (int i = 0; i < items.length(); i++) {
-            JSONObject it = items.getJSONObject(i);
+        for (JSONObject it : byName.values()) {
             if (it.optBoolean("archived")) continue;
             Candidate c = new Candidate();
             c.name = it.optString("full_name");
@@ -89,33 +111,96 @@ public class Search {
             c.pushed = pushedAt.length() >= 10 ? pushedAt.substring(0, 10) : "?";
             JSONObject lic = it.optJSONObject("license");
             c.license = lic == null ? "none" : lic.optString("spdx_id", "none");
-            score(c, tokens, pushedAt);
+            JSONArray topics = it.optJSONArray("topics");
+            StringBuilder tb = new StringBuilder();
+            if (topics != null) {
+                for (int i = 0; i < topics.length(); i++) tb.append(topics.optString(i)).append(' ');
+            }
+            c.topics = tb.toString();
+            if (!wantsList && isListRepo(c)) continue;
+            if (!score(c, tokens, pushedAt)) continue; // hard relevance gate
             out.add(c);
         }
         return out;
     }
 
-    private static void score(Candidate c, String[] tokens, String pushedAt) {
+    private static void fetchInto(Map<String, JSONObject> byName, String q, int perPage)
+            throws Exception {
+        String url = "https://api.github.com/search/repositories?q="
+            + URLEncoder.encode(q, "UTF-8") + "&per_page=" + perPage;
+        JSONObject root = new JSONObject(httpGet(url, "application/vnd.github+json"));
+        JSONArray items = root.optJSONArray("items");
+        if (items == null) return;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.getJSONObject(i);
+            byName.putIfAbsent(it.optString("full_name"), it);
+        }
+    }
+
+    private static boolean isListRepo(Candidate c) {
+        String repo = c.name.contains("/")
+            ? c.name.substring(c.name.indexOf('/') + 1).toLowerCase(Locale.US) : "";
+        String descLc = c.desc.toLowerCase(Locale.US);
+        return repo.startsWith("awesome")
+            || repo.contains("awesome-")
+            || descLc.contains("curated list")
+            || descLc.contains("collective list")
+            || descLc.contains("a list of")
+            || descLc.contains("list of free")
+            || descLc.contains("collection of");
+    }
+
+    private static String[] tokens(String query) {
+        List<String> out = new ArrayList<>();
+        for (String t : query.toLowerCase(Locale.US).split("[^a-z0-9]+")) {
+            if (t.length() >= 2) out.add(t);
+        }
+        return out.toArray(new String[0]);
+    }
+
+    /** Stem-ish variants: the token and its singular form. */
+    private static boolean containsToken(String haystack, String token) {
+        if (haystack.contains(token)) return true;
+        if (token.endsWith("s") && token.length() > 3) {
+            return haystack.contains(token.substring(0, token.length() - 1));
+        }
+        return false;
+    }
+
+    /** Returns false when the relevance gate drops the candidate. */
+    private static boolean score(Candidate c, String[] tokens, String pushedAt) {
         List<String> why = new ArrayList<>();
-        double s = 0;
+        List<String> matched = new ArrayList<>();
         String nameLc = c.name.toLowerCase(Locale.US);
         String descLc = c.desc.toLowerCase(Locale.US);
+        String topicsLc = c.topics.toLowerCase(Locale.US);
+
         double rel = 0;
+        int matchedCount = 0;
         for (String t : tokens) {
-            if (t.length() < 2) continue;
-            if (nameLc.contains(t)) rel += 18;
-            else if (descLc.contains(t)) rel += 9;
+            double w = GENERIC.contains(t) ? 0.35 : 1.0;
+            double pts;
+            String where;
+            if (containsToken(nameLc, t)) { pts = 26; where = "name"; }
+            else if (containsToken(topicsLc, t)) { pts = 18; where = "topic"; }
+            else if (containsToken(descLc, t)) { pts = 14; where = "desc"; }
+            else continue;
+            rel += pts * w;
+            matchedCount++;
+            matched.add(t + "(" + where + ")");
         }
-        rel = Math.min(40, rel);
-        s += rel;
-        if (rel >= 27) why.add("matches your words well");
-        else if (rel > 0) why.add("relevant");
+        if (matchedCount == 0) return false; // hard gate: no word matched
+        if (tokens.length > 1 && matchedCount == tokens.length) rel += 10; // all words
+        rel = Math.min(55, rel);
+
+        double s = rel;
+        why.add("matched " + String.join(" ", matched));
 
         long ageDays = ageDays(pushedAt);
-        if (ageDays <= 90) { s += 20; why.add("actively maintained"); }
-        else if (ageDays <= 365) { s += 14; why.add("updated this year"); }
-        else if (ageDays <= 730) { s += 8; }
-        else { s += 3; why.add("old, check before use"); }
+        if (ageDays <= 90) { s += 15; why.add("actively maintained"); }
+        else if (ageDays <= 365) { s += 11; why.add("updated this year"); }
+        else if (ageDays <= 730) { s += 6; }
+        else { s += 2; why.add("old, check before use"); }
 
         if (c.sizeKb < 1024) { s += 15; why.add("very small, light on phone"); }
         else if (c.sizeKb < 10240) { s += 12; why.add("small"); }
@@ -131,10 +216,10 @@ public class Search {
             why.add("no license, caution");
         }
 
-        s += Math.min(15, Math.log10(c.stars + 1) * 4);
-        if (c.stars >= 1000) why.add("widely used");
+        s += Math.min(5, Math.log10(c.stars + 1)); // fame: minor factor only
         c.score = s;
         c.reason = String.join(", ", why);
+        return true;
     }
 
     private static long ageDays(String iso) {
