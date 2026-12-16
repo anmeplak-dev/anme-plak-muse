@@ -8,8 +8,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Sequential release number: bump by 1 every release; APK named after it.
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     buildTypes { release { isMinifyEnabled = false } }
@@ -17,4 +17,4 @@ android {
 }
 
 // APK filename base: agent-computer-<versionCode> (keep number in sync with versionCode)
-base { archivesName.set("agent-computer-6") }
+base { archivesName.set("agent-computer-7") }
