@@ -1,8 +1,6 @@
+import org.gradle.api.tasks.Copy
+
 plugins { id("com.android.application") }
-
-// Sequential release number: bump by 1 every release. APK is named after it.
-val appVersionCode = 4
-
 android {
     namespace = "dev.anmeplak.agent"
     compileSdk = 35
@@ -10,7 +8,8 @@ android {
         applicationId = "dev.anmeplak.agent"
         minSdk = 26
         targetSdk = 35
-        versionCode = appVersionCode
+        // Sequential release number: bump by 1 every release; APK named after it.
+        versionCode = 4
         versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -18,14 +17,14 @@ android {
     packaging { jniLibs { useLegacyPackaging = true } }
 }
 
-// APK filename carries the sequential versionCode: agent-computer-<versionCode>.apk
+// APK filename: agent-computer-<versionCode>.apk (keep number in sync with versionCode)
 val renameApk = tasks.register<Copy>("renameApk") {
     from(layout.buildDirectory.dir("outputs/apk/debug"))
     include("app-debug.apk")
     into(layout.buildDirectory.dir("outputs/apk/debug"))
-    rename { "agent-computer-$appVersionCode.apk" }
+    rename { "agent-computer-4.apk" }
     doLast {
-        layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile.delete()
+        file(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")).delete()
     }
 }
 tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(renameApk) }
