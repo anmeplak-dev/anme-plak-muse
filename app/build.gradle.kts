@@ -16,7 +16,7 @@ android {
 }
 
 // APK filename: agent-computer-<versionCode>.apk (keep number in sync with versionCode)
-androidComponents {
+extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     onVariants(selector().all()) { variant ->
         variant.outputs.forEach { output ->
             output.outputFileName.set("agent-computer-4.apk")
