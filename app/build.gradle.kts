@@ -15,11 +15,5 @@ android {
     packaging { jniLibs { useLegacyPackaging = true } }
 }
 
-// APK filename: agent-computer-<versionCode>.apk (keep number in sync with versionCode)
-extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
-    onVariants(selector().all()) { variant ->
-        variant.outputs.forEach { output ->
-            output.outputFileName.set("agent-computer-4.apk")
-        }
-    }
-}
+// APK filename base: agent-computer-<versionCode> (keep number in sync with versionCode)
+base { archivesName.set("agent-computer-4") }
