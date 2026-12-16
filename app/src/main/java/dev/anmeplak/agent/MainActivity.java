@@ -3,6 +3,7 @@ package dev.anmeplak.agent;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.text.InputType;
 import android.system.Os;
 import android.view.View;
 import android.widget.Button;
@@ -58,6 +59,9 @@ public class MainActivity extends Activity {
     private Button downloadBtn, runBtn, snapBtn, restoreBtn, deleteBtn, searchBtn;
     private Button installBtn, removeBtn;
     private EditText searchInput, installInput;
+    private Brain brain;
+    private EditText keyInput, modelNumInput, chatInput;
+    private Button saveKeyBtn, modelsBtn, selectModelBtn, askBtn;
     private final StringBuilder log = new StringBuilder();
     private volatile boolean busy = false;
 
@@ -76,6 +80,7 @@ public class MainActivity extends Activity {
             new File(base, d).mkdirs();
         }
 
+        brain = new Brain(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 32, 32, 32);
@@ -112,6 +117,61 @@ public class MainActivity extends Activity {
         removeBtn = button(irow, "Remove (حذف)", v -> confirmRemove());
         root.addView(irow);
 
+        keyInput = new EditText(this);
+        keyInput.setHint("OpenRouter API key (مفتاحك، يبقى في هاتفك)");
+        keyInput.setSingleLine(true);
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        root.addView(keyInput);
+        LinearLayout krow = new LinearLayout(this);
+        saveKeyBtn = button(krow, "Save key (حفظ)", v -> {
+            String k = keyInput.getText().toString().trim();
+            if (k.isEmpty()) { say("Paste the key first, then tap Save key."); return; }
+            brain.saveKey(k);
+            keyInput.setText("");
+            say("Key saved: yes (stored only in this app)");
+            refreshStatus();
+        });
+        modelsBtn = button(krow, "Models (نماذج)", v ->
+            startTask(() -> brain.listModels(this::say)));
+        root.addView(krow);
+
+        modelNumInput = new EditText(this);
+        modelNumInput.setHint("model number, e.g. 1 (رقم النموذج)");
+        modelNumInput.setSingleLine(true);
+        modelNumInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        root.addView(modelNumInput);
+        selectModelBtn = new Button(this);
+        selectModelBtn.setText("Select model (اختيار النموذج)");
+        selectModelBtn.setOnClickListener(v -> {
+            try {
+                int n = Integer.parseInt(modelNumInput.getText().toString().trim());
+                java.util.List<String> list = brain.freeModels();
+                if (n < 1 || n > list.size()) {
+                    say("Tap Models first, then type a number from the list.");
+                    return;
+                }
+                brain.selectModel(list.get(n - 1));
+                say("Selected model: " + list.get(n - 1));
+            } catch (NumberFormatException e) {
+                say("Type the model number, e.g. 1");
+            }
+        });
+        root.addView(selectModelBtn);
+
+        chatInput = new EditText(this);
+        chatInput.setHint("ask the agent... (اسأل الوكيل)");
+        chatInput.setSingleLine(false);
+        root.addView(chatInput);
+        askBtn = new Button(this);
+        askBtn.setText("Ask (اسأل)");
+        askBtn.setOnClickListener(v -> {
+            String q = chatInput.getText().toString().trim();
+            if (!q.isEmpty()) startTask(() -> brain.ask(q, this::say));
+        });
+        root.addView(askBtn);
+
+
         input = new EditText(this);
         input.setHint("command, e.g. echo hi; ls /root/workspace");
         input.setSingleLine(false);
@@ -132,10 +192,12 @@ public class MainActivity extends Activity {
         scroll = new ScrollView(this);
         scroll.addView(tv);
         root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+                LinearLayout.LayoutParams.MATCH_PARENT, 900));
+        ScrollView outer = new ScrollView(this);
+        outer.addView(root);
+        setContentView(outer);
 
-        say("Agent Computer - Stage 4 (v8)");
+        say("Agent Computer - Stage 5 (v9): brain");
         refreshStatus();
     }
 
@@ -162,7 +224,10 @@ public class MainActivity extends Activity {
             String text = "Environment: " + (exists ? "ready" : "not downloaded")
                 + " | rootfs " + rootMb + " MB, workspace " + wsMb + " MB"
                 + " | snapshots: " + snapCount
-                + " | PRoot present: " + proot.exists();
+                + " | PRoot present: " + proot.exists()
+                + " | key saved: " + (brain.hasKey() ? "yes" : "no")
+                + (brain.selectedModel().isEmpty() ? ""
+                    : " | model: " + brain.selectedModel());
             runOnUiThread(() -> {
                 status.setText(text);
                 downloadBtn.setVisibility(exists ? View.GONE : View.VISIBLE);
@@ -175,6 +240,10 @@ public class MainActivity extends Activity {
                 searchBtn.setEnabled(!busy);
                 installBtn.setEnabled(en);
                 removeBtn.setEnabled(en);
+                saveKeyBtn.setEnabled(!busy);
+                modelsBtn.setEnabled(!busy);
+                selectModelBtn.setEnabled(!busy);
+                askBtn.setEnabled(!busy);
             });
         }).start();
     }
