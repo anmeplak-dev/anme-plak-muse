@@ -2,10 +2,15 @@ package dev.anmeplak.agent;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.system.Os;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -82,18 +87,17 @@ public class MainActivity extends Activity {
         }
 
         brain = new Brain(this);
+        // v25: nanoMuse UI core (GPL-3.0-or-later, commit 85b5b789) ported
+        // from MuseTones/MuseHeader/MuseBottomBar; our identity on top.
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(32, 32, 32, 32);
-
-        TextView title = new TextView(this);
-        title.setText("وكيلك الشخصي");
-        title.setTextSize(26);
-        root.addView(title);
-        TextView sub = new TextView(this);
-        sub.setText("حاسوب الوكيل • العقل • الأدوات • GitHub");
-        root.addView(sub);
+        root.setPadding(dp(16), dp(10), dp(16), dp(24));
+        root.setBackgroundColor(NM_CANVAS);
+        root.addView(nanoHeader());
         status = new TextView(this);
+        status.setTextColor(NM_GREY);
+        status.setTextSize(12);
+        status.setPadding(dp(4), dp(6), dp(4), 0);
         root.addView(status);
         section(root, "١) حاسوب الوكيل");
 
@@ -276,31 +280,180 @@ public class MainActivity extends Activity {
         envBtn.setOnClickListener(v -> startTask(this::envOverview));
         root.addView(envBtn);
 
-        // v23 (one UI part): bottom navigation, functional, app's own identity.
+        applyNanoUi(root);
+        // nanoMuse MuseBottomBar: floating pill, five glyphs, black selected disc.
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setPadding(8, 8, 8, 8);
-        button(nav, "المحادثة", v -> { chatInput.requestFocus(); say("المحادثة: اكتب للوكيل في قسم اسأل الوكيل"); });
-        button(nav, "الأدوات", v -> { searchInput.requestFocus(); say("الأدوات: ابحث وثبّت من قسم البحث والتثبيت"); });
-        button(nav, "بيئتي", v -> startTask(this::envOverview));
-        button(nav, "حساباتي", v -> startTask(this::accountsOverview));
-        button(nav, "موصلاتي", v -> startTask(this::manageApiConnector));
+        nav.setPadding(dp(14), dp(6), dp(14), dp(6));
+        nav.setBackground(round(Color.WHITE, 999, NM_HAIRLINE));
+        nav.setElevation(dp(6));
+        String[] glyphs = {"\uD83D\uDCAC", "\uD83D\uDCC4", "\uD83D\uDCA1", "\u2611", "\u25A6"};
+        String[] labels = {"المحادثة", "الأدوات", "بيئتي", "حساباتي", "موصلاتي"};
+        View.OnClickListener[] acts = {
+            v -> { chatInput.requestFocus(); say("المحادثة: اكتب للوكيل في قسم اسأل الوكيل"); },
+            v -> { searchInput.requestFocus(); say("الأدوات: ابحث وثبّت من قسم البحث والتثبيت"); },
+            v -> startTask(this::envOverview),
+            v -> startTask(this::accountsOverview),
+            v -> startTask(this::manageApiConnector)};
+        TextView[] tabs = new TextView[5];
+        for (int i = 0; i < 5; i++) {
+            TextView t = new TextView(this);
+            t.setText(glyphs[i] + "\n" + labels[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(11);
+            t.setPadding(0, dp(6), 0, dp(6));
+            final int idx = i;
+            t.setOnClickListener(v -> { selectTab(tabs, idx); acts[idx].onClick(v); });
+            tabs[i] = t;
+            nav.addView(t, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        selectTab(tabs, 0);
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(NM_CANVAS);
         shell.addView(outer, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        shell.addView(nav);
+        LinearLayout navWrap = new LinearLayout(this);
+        navWrap.setPadding(dp(16), dp(4), dp(16), dp(12));
+        navWrap.addView(nav, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        shell.addView(navWrap);
         setContentView(shell);
 
-        say("وكيلك الشخصي - المرحلة 7 (v23): شريط تنقّل سفلي");
+        say("وكيلك الشخصي - v25: واجهة nanoMuse");
         refreshStatus();
+    }
+
+    // nanoMuse MuseTones (light): surface white, fill F1F1F4, bubble E9EAEC,
+    // disc F1EFEB, hairline E5E5EA, canvas F3F3F5, action 0A66E4.
+    private static final int NM_CANVAS = 0xFFF3F3F5;
+    private static final int NM_FILL = 0xFFF1F1F4;
+    private static final int NM_BUBBLE = 0xFFE9EAEC;
+    private static final int NM_DISC = 0xFFF1EFEB;
+    private static final int NM_HAIRLINE = 0xFFE5E5EA;
+    private static final int NM_ACTION = 0xFF0A66E4;
+    private static final int NM_GREY = 0xFF6B6B70;
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    private GradientDrawable round(int color, int radiusDp, int stroke) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
+        return g;
+    }
+
+    private View nanoHeader() {
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.HORIZONTAL);
+        h.setGravity(Gravity.TOP);
+        h.addView(roundBtn("\u2630", v -> say("القائمة: المحادثة والأدوات وبيئتي وحساباتي وموصلاتي تحت")));
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView disc = new TextView(this);
+        disc.setText("فين");
+        disc.setTextSize(20);
+        disc.setTypeface(Typeface.DEFAULT_BOLD);
+        disc.setGravity(Gravity.CENTER);
+        disc.setBackground(round(NM_DISC, 999, 0));
+        center.addView(disc, new LinearLayout.LayoutParams(dp(84), dp(84)));
+        LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.VERTICAL);
+        pill.setGravity(Gravity.CENTER_HORIZONTAL);
+        pill.setPadding(dp(14), dp(6), dp(14), dp(6));
+        pill.setBackground(round(Color.WHITE, 14, 0));
+        pill.setElevation(dp(2));
+        TextView name = new TextView(this);
+        name.setText("وكيلك الشخصي");
+        name.setTextSize(14);
+        name.setGravity(Gravity.CENTER);
+        pill.addView(name);
+        TextView st = new TextView(this);
+        st.setText("جاهز");
+        st.setTextSize(11.5f);
+        st.setTextColor(NM_ACTION);
+        st.setGravity(Gravity.CENTER);
+        pill.addView(st);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pp.topMargin = -dp(10);
+        center.addView(pill, pp);
+        h.addView(center, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        h.addView(roundBtn("\u2026", v -> startTask(this::accountsOverview)));
+        return h;
+    }
+
+    private TextView roundBtn(String glyph, View.OnClickListener l) {
+        TextView b = new TextView(this);
+        b.setText(glyph);
+        b.setTextSize(20);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(round(Color.WHITE, 999, 0));
+        b.setElevation(dp(2));
+        b.setOnClickListener(l);
+        b.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        return b;
+    }
+
+    private void selectTab(TextView[] tabs, int sel) {
+        for (int i = 0; i < tabs.length; i++) {
+            boolean on = i == sel;
+            tabs[i].setBackground(on ? round(Color.BLACK, 999, 0) : null);
+            tabs[i].setTextColor(on ? Color.WHITE : NM_GREY);
+        }
+    }
+
+    private void applyNanoUi(View v) {
+        if (v instanceof Button) {
+            Button b = (Button) v;
+            boolean primary = b == askBtn;
+            b.setAllCaps(false);
+            b.setTextSize(15);
+            b.setTextColor(primary ? Color.WHITE : Color.BLACK);
+            b.setBackground(round(primary ? NM_ACTION : NM_FILL, 999, 0));
+            b.setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(6);
+            if (b.getLayoutParams() instanceof LinearLayout.LayoutParams
+                    && ((LinearLayout.LayoutParams) b.getLayoutParams()).weight > 0) {
+                lp.width = 0;
+                lp.weight = 1f;
+                lp.setMarginStart(dp(3));
+                lp.setMarginEnd(dp(3));
+            }
+            b.setLayoutParams(lp);
+        } else if (v instanceof EditText) {
+            EditText e = (EditText) v;
+            e.setTextSize(15);
+            e.setHintTextColor(NM_GREY);
+            e.setBackground(round(v == chatInput ? NM_BUBBLE : Color.WHITE, 24, NM_HAIRLINE));
+            e.setPadding(dp(16), dp(12), dp(16), dp(12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(8);
+            e.setLayoutParams(lp);
+        } else if (v == tv) {
+            tv.setTextSize(13);
+            tv.setBackground(round(Color.WHITE, 24, 0));
+            tv.setPadding(dp(16), dp(14), dp(16), dp(14));
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyNanoUi(g.getChildAt(i));
+        }
     }
 
     private void section(LinearLayout parent, String text) {
         TextView h = new TextView(this);
         h.setText(text);
-        h.setTextSize(18);
-        h.setPadding(0, 36, 0, 8);
+        h.setTextSize(22);
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setPadding(dp(4), dp(26), dp(4), dp(4));
         parent.addView(h);
     }
 
