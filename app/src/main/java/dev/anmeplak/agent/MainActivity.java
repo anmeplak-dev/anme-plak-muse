@@ -259,8 +259,12 @@ public class MainActivity extends Activity {
         accountsBtn.setText("حساباتي (عرض الحسابات والموصلات)");
         accountsBtn.setOnClickListener(v -> startTask(this::accountsOverview));
         root.addView(accountsBtn);
+        Button envBtn = new Button(this);
+        envBtn.setText("بيئتي (ملخص بيئة الوكيل)");
+        envBtn.setOnClickListener(v -> startTask(this::envOverview));
+        root.addView(envBtn);
 
-        say("Agent Computer - Stage 6 (v20): brain + computer + Git + accounts overview");
+        say("وكيلك الشخصي - المرحلة 7 (v21): واجهة عربية وملخص البيئة");
         refreshStatus();
     }
 
@@ -655,6 +659,21 @@ public class MainActivity extends Activity {
                 + (model == null || model.isEmpty() ? "" : " | النموذج: " + model));
         say("- موصل API: " + (api == null || api.isEmpty() ? "لا موصل محفوظ" : api));
         say("- Git/GitHub: من أزرار Git بالأسفل، والمفاتيح لا تظهر أبداً.");
+    }
+
+    /** Stage 7 v21: Arabic environment summary, never shows any key. */
+    private void envOverview() {
+        long rootMb = dirSize(rootfs) / (1024 * 1024);
+        long wsMb = dirSize(workspace) / (1024 * 1024);
+        File[] snaps = snapshots.listFiles((d, n) -> n.endsWith(".tar.gz"));
+        say("بيئتي:");
+        say("- البيئة المدمجة: " + (envExists() ? "جاهزة" : "لسا ما نزلت")
+                + " | الحجم: " + rootMb + " MB");
+        say("- مساحة العمل: " + wsMb + " MB | النسخ الاحتياطية: "
+                + (snaps == null ? 0 : snaps.length));
+        say("- النموذج: " + (brain.selectedModel().isEmpty()
+                ? "لسا ما اخترت" : brain.selectedModel()));
+        say("- كل الشغل داخل بيئة الوكيل، وملفاتك برا ما بتنلمس.");
     }
 
     private void runCommand(String cmd) throws Exception {
