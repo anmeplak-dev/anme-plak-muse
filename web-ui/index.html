@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المساعد</title>
+<style>
+@page{size:430px 900px;margin:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f4f6;--card:#fff;--ink:#141416;--mut:#75757c;--blue:#0a64ff;--line:#ececef;--soft:#ececf0}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Arial,sans-serif;background:#dcdce0;color:var(--ink)}
+.phone{max-width:430px;margin:0 auto;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 18px 4px}
+.circle{width:50px;height:50px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 12px rgba(0,0,0,.07);display:grid;place-items:center;cursor:pointer;color:#222}
+.agent{background:none;border:0;font:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:0}
+.avatar{width:66px;height:66px;border-radius:50%;background:linear-gradient(180deg,#dff1ff,#7db8ef);display:grid;place-items:center;color:#fff;font-size:26px;font-weight:700;box-shadow:inset 0 0 0 3px #fff}
+.name{background:#fff;border-radius:999px;padding:3px 18px;font-size:16px;font-weight:600;margin-top:-10px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.status{color:var(--blue);font-size:13.5px;margin-top:3px}
+main{flex:1;overflow-y:auto;padding:14px 18px 18px;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+.view{display:none}.view.on{display:block}
+h1{font-size:29px;margin:8px 0 18px;letter-spacing:-.4px}
+h2{font-size:18px;margin:24px 0 10px}
+.mut{color:var(--mut);font-size:14px;line-height:1.55}
+.card{background:var(--card);border-radius:24px;padding:18px;margin-bottom:14px}
+.card h3{margin:0;font-size:17.5px;line-height:1.45}
+.card p{margin:8px 0 0;font-size:15.5px;line-height:1.65;color:#2c2c30}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1}
+.tile{width:48px;height:48px;border-radius:14px;background:#f1f1f4;display:grid;place-items:center;color:#333;flex:none}
+.tile svg{width:23px;height:23px}
+.cardfoot{display:flex;align-items:center;gap:26px;margin-top:16px;color:#333}
+.cardfoot button{background:none;border:0;font:inherit;font-size:15px;display:flex;align-items:center;gap:7px;cursor:pointer;padding:0;color:#333}
+.cardfoot svg{width:21px;height:21px}
+.msg{font-size:16.5px;line-height:1.65;margin:14px 0;max-width:92%}
+.msg.me{background:#e3ebf5;border-radius:22px;padding:11px 16px;width:fit-content;margin-inline-start:auto}
+.approve{background:#fff;border-radius:26px;padding:20px;margin:18px 0;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.approve h3{margin:0;font-size:19px;line-height:1.45}
+.cmd{background:#f2f2f4;border-radius:15px;padding:12px 14px;font-family:ui-monospace,monospace;direction:ltr;text-align:left;font-size:13.5px;margin:14px 0 4px;white-space:nowrap;overflow-x:auto}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font-size:16.5px;font-weight:600;cursor:pointer;margin-top:10px;background:#efeff2;font-family:inherit;color:#141416}
+.btn.blue{background:var(--blue);color:#fff}
+.opts{margin:12px 0}
+.opts button{display:block;width:100%;text-align:start;border:1.5px dotted #a9a9b0;background:#fff;border-radius:16px;padding:13px 16px;font:inherit;font-size:15.5px;cursor:pointer;margin-bottom:8px}
+.composer{display:flex;align-items:center;gap:4px;background:#e9e9ed;border-radius:999px;padding:5px;margin:0 16px 10px}
+.composer input{flex:1;border:0;background:none;font:inherit;font-size:16.5px;outline:none;min-width:0;padding:0 6px}
+.composer button{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:#222;flex:none}
+.composer .send{background:#141416;color:#fff}
+nav{display:flex;background:#fff;padding:9px 10px calc(9px + env(safe-area-inset-bottom));justify-content:space-between;border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;cursor:pointer;color:#8a8a91;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;font:inherit;font-size:11px}
+nav button.on{color:#141416;font-weight:700}
+nav button.on svg{fill:#141416}
+.profiles{display:flex;gap:18px;padding:2px 2px 16px;overflow-x:auto;scrollbar-width:none}
+.prof{text-align:center;flex:none;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.prof .avatar{width:58px;height:58px;font-size:21px}
+.prof b{display:block;margin-top:6px;font-size:14px}
+.prof small{color:var(--mut);font-size:11.5px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:16px;scrollbar-width:none}
+.chip{flex:none;border:0;background:#fff;border-radius:999px;padding:9px 17px;font:inherit;font-size:14.5px;cursor:pointer}
+.chip.on{background:#141416;color:#fff}
+.search{width:100%;border:0;background:#e9e9ed;border-radius:999px;padding:13px 18px;font:inherit;font-size:15.5px;outline:none;margin-bottom:16px}
+.libwrap{display:flex;flex-wrap:wrap;gap:12px}
+.lib{background:#fff;border-radius:20px;padding:16px;width:calc(50% - 6px);cursor:pointer}
+.lib b{display:block;margin-top:12px;font-size:15.5px}
+.check{width:25px;height:25px;border:2px solid #c4c4ca;border-radius:7px;background:#fff;cursor:pointer;flex:none;color:#fff;font-size:15px;line-height:1}
+.check.on{background:var(--blue);border-color:var(--blue)}
+.toggle{width:52px;height:32px;border-radius:999px;background:#d8d8de;border:0;position:relative;cursor:pointer;flex:none}
+.toggle:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--blue)}.toggle.on:after{transform:translateX(-20px)}
+.list{background:#fff;border-radius:24px;padding:6px 18px}
+.lrow{display:flex;align-items:center;gap:13px;padding:15px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}
+.lrow:last-child{border-bottom:0}
+.lrow svg{width:22px;height:22px;color:#444}
+.drawer{position:absolute;inset:0;background:rgba(0,0,0,.38);z-index:20;display:none}
+.drawer.on{display:block}
+.panel{position:absolute;top:0;bottom:0;inset-inline-start:0;width:82%;max-width:330px;background:#fff;padding:22px 18px;overflow-y:auto}
+.panel h4{color:var(--mut);font-size:12.5px;margin:24px 2px 6px;font-weight:600}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));z-index:30;display:none;max-height:88%;overflow-y:auto;box-shadow:0 -10px 34px rgba(0,0,0,.14)}
+.sheet.on{display:block}
+.seg{display:flex;background:#efeff2;border-radius:999px;padding:4px;margin:16px 0 14px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1;border:0;background:none;padding:9px 12px;border-radius:999px;font:inherit;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.1);font-weight:700}
+.mdbox{width:100%;min-height:180px;border:1px solid var(--line);border-radius:18px;padding:14px;font:15px/1.7 ui-monospace,monospace;direction:rtl;resize:vertical;outline:none;background:#f7f7f9}
+.planrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}.planrow:last-child{border:0}.badge{flex:none;background:#e8f1ff;color:var(--blue);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.badge.done{background:#e4f6ea;color:#178a43}
+.toast{position:absolute;bottom:112px;inset-inline:0;margin:auto;width:fit-content;max-width:90%;background:#141416;color:#fff;padding:10px 20px;border-radius:999px;z-index:50;display:none;font-size:14.5px;text-align:center}
+@media(min-width:700px){.phone{height:92dvh;margin-top:4dvh;border-radius:38px;box-shadow:0 18px 60px rgba(0,0,0,.22)}}
+
+.feedmeta{display:flex;align-items:center;gap:8px;margin-top:2px}
+.ptype{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 10px}
+.ptype.result{background:#e4f6ea;color:#178a43}
+.ptype.decision{background:#fff3d6;color:#9a6a00}
+.ptype.alert{background:#ffe4e4;color:#c62828}
+.roomtag{font-size:11.5px;color:var(--mut);background:#f1f1f4;border-radius:999px;padding:2px 10px}
+.presence{width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;position:absolute;bottom:1px;inset-inline-end:1px}
+.profwrap{position:relative;display:inline-block}
+.followbtn{margin-top:5px;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:#141416;color:#fff}
+.followbtn.on{background:#ececf0;color:#141416}
+.emptyfeed{text-align:center;color:var(--mut);padding:34px 10px;font-size:15px}
+.permrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.permrow:last-child{border:0}
+.decide{display:flex;gap:10px;margin-top:14px}
+.decide .btn{margin:0}
+.topactions{display:flex;gap:6px}.topactions .circle{width:40px;height:40px}.topactions svg{width:20px;height:20px}.panel{display:flex;flex-direction:column}.panel .spacer{flex:1}.feedprompt{display:none;margin-top:12px}.feedprompt.on{display:block}.libtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}.idacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.idacts button{border:0;background:#efeff2;border-radius:999px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer}
+.embed{width:100%;height:calc(100dvh - 238px);min-height:480px;border:0;border-radius:24px;background:transparent;display:block}.embed.tall{height:calc(100dvh - 218px)}.embed.sheetframe{height:62dvh;min-height:420px;margin-top:14px}
+</style>
+<style id="muse-dark-ref">
+:root{color-scheme:dark;--bg:#000;--card:#2b2b2d;--ink:#fff;--mut:#9a9aa0;--line:#3a3a3c;--soft:#2b2b2d;--blue:#0a84ff}
+body{background:#000;color:#fff}.phone{background:#000}
+.circle{background:#2b2b2d;color:#fff;box-shadow:none}.name{background:#2b2b2d;color:#fff;box-shadow:none}
+.card,.list,.lib,.approve{background:#2b2b2d;color:#fff;box-shadow:none}.card p{color:#d6d6da}
+.chip{background:#2b2b2d;color:#fff}.chip.on{background:#fff;color:#000}
+.search,.composer{background:#2b2b2d;color:#fff}.composer button{color:#fff}.composer .send{background:#fff;color:#000}
+nav{background:#000;border-top:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+nav button{color:#8e8e93;font-size:0;gap:0}nav button svg{width:29px;height:29px}
+nav button.on{color:#fff}nav button.on svg{fill:none;stroke:#fff;stroke-width:2.4}nav button[data-t="chat"].on svg,nav button[data-t="ideas"].on svg{fill:#fff}
+.drawer{background:rgba(0,0,0,.55)}.panel{background:#000;color:#fff;width:88%;max-width:370px;padding:26px 22px}
+.panel h4{color:#8e8e93;font-size:14px;margin:26px 2px 8px}.panel .lrow{border:0;padding:13px 14px;font-size:19px;border-radius:16px}
+.panel .lrow.sel{background:#2b2b2d}.panel .lrow svg{width:27px;height:27px;color:#fff}
+.panel .hint{color:#c7c7cc;font-size:17px;line-height:1.55;margin:4px 2px 14px}
+.panel .divider{border-top:1px solid #2c2c2e;margin:18px 0 4px}
+.panel .bottomrow{display:flex;gap:12px;align-items:center;margin-top:18px}
+.panel .searchpill{flex:1;background:#2b2b2d;border-radius:999px;padding:14px 20px;color:#9a9aa0;display:flex;gap:10px;align-items:center;font-size:17px}
+.sheet{background:#000;color:#fff}.seg{background:#2b2b2d}.seg button{color:#fff}.seg button.on{background:#48484a;color:#fff}
+.mdbox{background:#2b2b2d;color:#fff;border-color:#3a3a3c}.btn{background:#2b2b2d;color:#fff}.opts button{background:#2b2b2d;color:#fff;border-color:#555}
+#settings{inset:0;max-height:none;border-radius:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sethead{display:flex;align-items:center;justify-content:center;position:relative;margin:6px 0 22px}
+.sethead b{font-size:21px}.sethead .circle{position:absolute;inset-inline-start:0;width:56px;height:56px}
+.setgroup{background:#2b2b2d;border-radius:28px;padding:8px 22px;margin-bottom:22px}
+.setgroup .lrow{padding:20px 0;font-size:19px;border-bottom:1px solid #3f3f42}
+.setgroup .lrow:last-child{border:0}.setgroup .lrow svg{width:29px;height:29px;color:#fff}
+.setgroup .chev{color:#8e8e93;font-size:24px}
+.plancard{background:#2b2b2d;border-radius:28px;padding:24px 22px;margin-bottom:22px}
+.plancard .bar{height:7px;border-radius:99px;background:#48484a;margin:16px 0}.plancard .bar i{display:block;height:100%;width:72%;background:#0a84ff;border-radius:99px}
+.upgrade{color:#0a84ff;font-size:18px}.acctlabel{color:#8e8e93;margin:4px 6px 10px}
+.logout{background:#2b2b2d;border-radius:28px;padding:24px 22px;color:#ff453a;font-size:19px;margin-bottom:22px;cursor:pointer}
+.tile{background:#3a3a3c;color:#fff}.cardfoot,.cardfoot button{color:#fff}
+
+/* screenshot-matched general UI */
+header{position:relative;align-items:flex-start;min-height:118px;padding:14px 18px 0}
+header .circle{width:58px;height:58px;background:#2b2b2d}
+.agent{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:2}
+.avatar{width:82px;height:82px;background:#171717;color:#fff;box-shadow:none;border:3px solid #000}
+.avatar svg{width:42px;height:42px}
+.name{background:#2b2b2d;border-radius:24px;padding:8px 28px 7px;margin-top:-24px;font-size:19px;line-height:1.15;min-width:132px}
+.status{display:block;color:#9a9aa0;font-size:14px;margin-top:2px;font-weight:400}
+main{padding:8px 22px 24px}h1{font-size:31px;font-weight:650;margin:10px 0 20px}
+.promptpill{background:#2b2b2d;border-radius:999px;padding:17px 22px;color:#9a9aa0;font-size:17px;margin-bottom:28px;cursor:pointer}
+.post{padding:4px 0 24px;border-bottom:1px solid #2c2c2e;margin-bottom:26px}
+.posthead{display:flex;gap:16px;align-items:flex-start}.posthead .grow{font-size:20px;line-height:1.65}
+.post p{font-size:18px;line-height:1.75;color:#e8e8ea;margin:8px 0 0}
+.posticon{width:52px;height:52px;color:#f5c542;flex:none}.posticon svg{width:52px;height:52px;fill:currentColor;stroke:none}
+.postfoot{display:flex;align-items:center;gap:24px;margin-top:18px}
+.postfoot button{background:none;border:0;color:#fff;font:inherit;font-size:16px;display:flex;gap:8px;align-items:center;cursor:pointer}
+.postfoot .time{margin-inline-start:auto;color:#9a9aa0;display:flex;gap:7px;align-items:center}
+.idea{display:flex;gap:18px;padding:22px 0;border-bottom:1px solid #2c2c2e;cursor:pointer}
+.idea:first-of-type{border-top:0}.idea h3{margin:0 0 7px;font-size:20px;line-height:1.5}
+.idea p{margin:0;color:#9a9aa0;font-size:16.5px;line-height:1.65}
+.ideaicon{width:54px;height:54px;border-radius:16px;background:#2b2b2d;display:grid;place-items:center;flex:none;color:#fff}
+.goalgroup{padding:18px 0 8px;border-bottom:1px solid #2c2c2e}
+.grouphead{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:650}
+.dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#123d24}.dot i{width:11px;height:11px;border-radius:50%;background:#30d158}
+.dot.blue{background:#0b2f57}.dot.blue i{background:#0a84ff}.plus{margin-inline-start:auto;font-size:30px;font-weight:300;color:#c7c7cc;background:none;border:0;cursor:pointer}
+.goal{display:flex;gap:14px;padding:18px 0 10px;align-items:flex-start}
+.goal h3{margin:0 0 6px;font-size:19px}.goal p{margin:0;color:#9a9aa0;line-height:1.6;font-size:16px}
+.check{width:34px;height:34px;border:2.5px solid #636366;border-radius:9px;background:transparent;color:#000;font-size:20px}
+.check.on{background:#fff;border-color:#fff}.drag{color:#636366;font-size:24px;line-height:1}
+.seg2{display:flex;background:#2b2b2d;border-radius:999px;padding:5px;margin:12px 0 22px}
+.seg2 button{flex:1;border:0;background:none;color:#fff;font:inherit;font-size:17px;padding:13px;border-radius:999px;cursor:pointer}
+.seg2 button.on{background:#3a3a3c}
+.filerow{display:flex;align-items:center;gap:16px;padding:17px 0}
+.fileicon{width:44px;height:54px;border-radius:7px;background:#f2f2f7;color:#555;display:grid;place-items:end center;padding-bottom:8px;font-size:11px;font-weight:700;flex:none}
+.filerow b{font-size:18px;display:block}.filerow small{color:#8e8e93;font-size:15px}
+.chatmsg{font-size:18px;line-height:1.7;margin:18px 0;max-width:92%}
+.chatmsg.me{background:#2b2b2d;border-radius:24px;padding:13px 18px;width:fit-content;margin-inline-start:auto}
+.composer{background:#2b2b2d;margin:0 16px 8px;padding:5px}.composer input{color:#fff}.composer input::placeholder{color:#8e8e93}
+.plancard .mut{font-size:15px}.plancard .bar i{width:65%}.plancard .bar.extra i{width:0}
+</style>
+<style id="muse-pixel-ref">
+:root{--bg:#050505;--card:#353638;--mut:#a7a7ad;--line:#45464a;--soft:#353638}
+body,.phone,nav,.panel,.sheet{background:#050505}
+header{min-height:132px;padding:16px 18px 0}
+header .circle,.panel .bottomrow .circle{width:52px!important;height:52px!important;background:#242426}
+.agent{top:10px}.avatar{width:80px;height:80px;border-width:2px}.avatar svg{width:40px;height:40px}
+.name{min-width:118px;padding:7px 22px 6px;margin-top:-22px;border-radius:22px;background:#242426;font-size:18px}
+.status{font-size:13.5px;color:#a7a7ad}
+main{padding:6px 20px 22px}h1{font-size:30px;margin:8px 0 18px}
+nav{padding:10px 26px calc(10px + env(safe-area-inset-bottom))}nav button svg{width:27px;height:27px}
+.composer{height:52px;margin:0 14px 8px;padding:4px;background:#242426}.composer button{width:42px;height:42px}
+.promptpill{padding:16px 20px;font-size:16.5px;background:#242426;margin-bottom:26px}
+.posthead .grow{font-size:19px}.post p{font-size:17.5px}.posticon,.posticon svg{width:50px;height:50px}
+.idea{padding:20px 0;gap:16px}.idea h3{font-size:19px}.idea p{font-size:16px}.ideaicon{width:52px;height:52px;border-radius:15px;background:#242426}
+.goal h3{font-size:18.5px}.goal p{font-size:15.5px}.check{width:32px;height:32px;border-radius:8px}
+.seg2{padding:4px;margin:10px 0 20px;background:#242426}.seg2 button{padding:12px;font-size:16.5px}.seg2 button.on{background:#353638}
+.filerow{padding:15px 0;gap:15px}.fileicon{width:42px;height:52px}.filerow b{font-size:17.5px}
+.panel{width:86%;max-width:360px;padding:24px 20px}.panel .lrow{padding:12px 13px;font-size:18px;border-radius:15px}
+.panel .lrow.sel{background:#1e1e1e}.panel .lrow svg{width:26px;height:26px}.panel h4{font-size:13.5px;margin:24px 2px 7px}
+.panel .hint{font-size:16.5px}.panel .searchpill{padding:13px 18px;font-size:16.5px;background:#242426}
+#settings{background:#1f1f1f;padding:16px 17px calc(16px + env(safe-area-inset-bottom))}
+.sethead{margin:4px 0 20px}.sethead b{font-size:20px}.sethead .circle{width:52px;height:52px;background:#353638}
+.plancard,.setgroup,.logout{background:#353638;border-radius:27px;margin-bottom:20px}
+.plancard{padding:22px 20px}.setgroup{padding:6px 20px}.logout{padding:22px 20px;font-size:18px}
+.setgroup .lrow{padding:17px 0;font-size:18px;border-bottom-color:#45464a}.setgroup .lrow svg{width:26px;height:26px}
+.card,.list,.lib,.approve,.chip,.search{background:#353638}
+.panel .bottomrow{position:sticky;bottom:0;background:#050505;padding:12px 0 4px;margin-top:auto}
+</style><style id="video-sections-ref">
+#v-feed h1,#v-ideas h1{font-size:29px;margin:14px 0 22px}
+#v-feed .promptpill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.postimg{height:238px;border-radius:18px;margin-top:18px;background:linear-gradient(145deg,#3a3a3c,#242426 55%,#171717);display:grid;place-items:center;color:#8e8e93;font-size:15px}
+.postfoot svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8}
+.postfoot .time{font-size:15px}.postfoot .time svg{width:24px;height:24px}
+.ideacat{font-size:27px;font-weight:650;margin:30px 0 4px}
+#v-ideas .idea{align-items:flex-start;padding:21px 0}
+#v-ideas .ideaicon{background:none;width:48px;height:48px;font-size:38px;line-height:1;border-radius:0}
+#v-goals .row{align-items:center}#v-goals h1{margin:8px 0 14px}
+.creategoal{display:flex;align-items:center;gap:16px;padding:17px 0}
+.creategoal .cgicon{width:34px;text-align:center;font-size:27px;color:#e8e8ea}
+.creategoal h3{margin:0;font-size:19px;font-weight:500}
+#v-library .seg2{margin-top:16px}
+.filerow .drag{font-size:26px;letter-spacing:-4px}
+.mediagrid{display:none;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:4px}
+.mediagrid.on{display:grid}.mediagrid div{aspect-ratio:1;background:linear-gradient(145deg,#353638,#1c1c1e);display:grid;place-items:center;color:#8e8e93;font-size:26px}
+</style><style id="chat-sidebar-status-ref">
+header .headpill{display:flex;align-items:center;background:#242426;border-radius:999px;height:52px;padding:0 8px;gap:2px}
+header .headpill button{width:44px;height:44px;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+header .headpill svg{width:25px;height:25px}
+.chatmsg{background:#1e1e20;border-radius:26px;padding:14px 18px;width:fit-content;max-width:94%;margin:10px 0;margin-inline-end:auto;font-size:17.5px;line-height:1.65}
+.chatmsg.me{background:#fff;color:#000;margin-inline-end:0;margin-inline-start:auto;border-radius:26px;padding:12px 18px}
+.composer{height:56px;border-radius:999px;background:#242426;margin:0 14px 8px;padding:4px 8px}
+.composer input{font-size:17px}.composer .send{display:none}
+.composer.has-text .send{display:grid}.composer.has-text .micbtn{display:none}
+.drawer{background:rgba(0,0,0,.45)}
+.panel{width:79%;max-width:340px;padding:22px 16px}
+.panel .lrow{padding:12px 14px;font-size:18.5px;border-radius:18px}
+.panel .lrow.sel{background:#242426}
+.panel .bottomrow .circle{width:52px!important;height:52px!important;background:#242426}
+.panel .searchpill{height:52px;padding:0 18px;background:#242426}
+#sheet{inset:0;max-height:none;border-radius:0;background:#050505;padding:16px 18px calc(16px + env(safe-area-inset-bottom));z-index:40}
+.sttop{display:flex;justify-content:space-between;align-items:flex-start;position:relative;min-height:92px}
+.sttop .circle{width:54px;height:54px;background:#242426}
+.stavatar{position:absolute;left:50%;transform:translateX(-50%);top:0}
+.stavatar .avatar{width:84px;height:84px}
+.stavatar .pencil{position:absolute;bottom:2px;inset-inline-end:-4px;width:28px;height:28px;border-radius:50%;background:#242426;display:grid;place-items:center;border:2px solid #050505}
+.stavatar .pencil svg{width:14px;height:14px}
+.stname{text-align:center;font-size:24px;font-weight:700;margin-top:2px}
+.stsub{text-align:center;color:#9a9aa0;font-size:15.5px;margin:4px 0 20px}
+.segicons{display:flex;background:#1e1e20;border-radius:999px;padding:5px;gap:2px}
+.segicons button{flex:1;height:50px;border:0;background:none;color:#fff;border-radius:999px;display:grid;place-items:center;cursor:pointer}
+.segicons button.on{background:#333336}
+.segicons svg{width:25px;height:25px}
+#stbody{margin-top:24px}
+.sthead{display:flex;align-items:center;justify-content:space-between;font-size:18.5px;font-weight:650;margin:20px 0 6px}
+.sthead .chev{color:#9a9aa0;font-size:15px}
+.strow{display:flex;gap:14px;align-items:flex-start;padding:15px 0}
+.sttile{width:52px;height:52px;border-radius:16px;background:#343945;color:#cdd6ff;display:grid;place-items:center;flex:none}
+.sttile svg{width:26px;height:26px}
+.strow b{font-size:17.5px;display:block;line-height:1.45}
+.strow .sub2{color:#9a9aa0;font-size:15px;line-height:1.55;display:block}
+.strow .time2{color:#8e8e93;font-size:13px;display:block;margin-top:3px}
+.editbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;background:#242426;color:#fff;border-radius:999px;padding:17px;font:inherit;font-size:17.5px;cursor:pointer;margin:14px 0 20px}
+.idgrid{display:flex;gap:14px}
+.idcard{flex:1;height:158px;border-radius:26px;padding:20px;position:relative;color:#fff}
+.idcard.soul{background:linear-gradient(150deg,#c9bd9c,#8f8668)}
+.idcard.mem{background:linear-gradient(150deg,#a83a32,#5c1712)}
+.idcard b{font-size:20px;display:block}.idcard small{font-size:14.5px;opacity:.9}
+.idcard svg{position:absolute;bottom:18px;inset-inline-end:18px;width:24px;height:24px}
+.panel{scrollbar-width:none}.panel::-webkit-scrollbar{display:none}.panel{padding-bottom:14px}
+.pluscircle{width:44px;height:44px;border-radius:50%;border:0;background:#242426;color:#fff;font-size:24px;cursor:pointer}
+</style>
+<style id="sections-pixel2">
+main{padding:4px 20px 26px}
+#v-feed h1,#v-ideas h1,#v-goals h1{font-size:30px;font-weight:600;margin:12px 0 20px}
+#v-feed .promptpill{height:56px;display:flex;align-items:center;padding:0 22px;font-size:17px;color:#a7a7ad;background:#242426;margin-bottom:30px}
+.post{border-bottom:0;padding:0 0 30px;margin-bottom:8px}
+.posthead{gap:18px}.posticon{width:50px;height:50px;font-size:46px;line-height:1;text-align:center}
+.posthead .grow{font-size:19.5px;line-height:1.72;font-weight:400}
+.posthead .grow a{color:#0a84ff;text-decoration:underline;text-underline-offset:3px}
+.postimg{height:196px;border-radius:18px;margin-top:20px;background:linear-gradient(160deg,#e8ded2 0%,#cbb79f 34%,#8a6f52 62%,#4c3a28 100%);color:transparent;font-size:0}
+.postfoot{gap:26px;margin-top:16px;padding:0 2px}.postfoot button{font-size:16.5px;gap:9px}.postfoot svg{width:28px;height:28px}
+#v-ideas .idea{gap:18px;padding:24px 0;border-bottom:1px solid #262628}
+#v-ideas .ideaicon{width:50px;height:50px;font-size:42px}
+#v-ideas .idea h3{font-size:20px;font-weight:550;line-height:1.5;margin-bottom:8px}
+#v-ideas .idea p{font-size:17px;line-height:1.68;color:#a7a7ad}
+.ideacat{font-size:28px;font-weight:600;margin:34px 0 2px}
+.goalgroup{padding:16px 0 6px;border-bottom:1px solid #262628}
+.grouphead{font-size:17.5px;gap:11px}.dot{width:27px;height:27px}.dot i{width:11px;height:11px}
+.plus{font-size:32px;line-height:1;padding:0 2px}
+.goal{gap:15px;padding:20px 0 12px}.goal h3{font-size:19.5px;font-weight:550;margin-bottom:7px}
+.goal p{font-size:16.5px;line-height:1.65;color:#a7a7ad}
+.check{width:33px;height:33px;border-radius:9px;border-color:#636366;flex:none}
+.drag{font-size:26px;color:#8e8e93;align-self:center}
+.creategoal{padding:19px 0;gap:18px}.creategoal .cgicon{width:36px;font-size:29px}
+.creategoal h3{font-size:19.5px}
+#v-library .seg2{height:62px;padding:5px;margin:14px 0 18px;background:#1e1e20}
+#v-library .seg2 button{font-size:17.5px;border-radius:999px}
+#v-library .seg2 button.on{background:#333336}
+.filerow{gap:16px;padding:16px 0}
+.fileicon{width:43px;height:54px;background:#f2f2f7;color:#555;border-radius:5px;clip-path:polygon(0 0,72% 0,100% 22%,100% 100%,0 100%);place-items:end center;padding-bottom:9px;font-size:10.5px}
+.filerow b{font-size:18.5px;font-weight:500;direction:auto}
+.filerow small{font-size:15.5px;color:#8e8e93}
+.mediagrid{gap:2px;margin:0 -20px}.mediagrid div{border-radius:0}
+header .headleft{width:56px;height:56px;border-radius:50%;border:0;background:#242426;color:#fff;display:grid;place-items:center;cursor:pointer;font-size:21px;letter-spacing:2px}
+header .headleft svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
+header .headleft[hidden]{visibility:hidden;display:grid}
+</style>
+</head>
+<body>
+<div class="phone">
+<header>
+  <button class="circle" onclick="drawer(true)" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></svg></button>
+  <button class="agent" onclick="sheet(true)">
+    <span class="avatar"><img class="avatar-photo" alt="الأفاتار"></span>
+    <span class="name">المساعد<span class="status" id="status">جاهز</span></span>
+  </button>
+  <button class="headleft" id="headleft" hidden aria-label="خيارات"></button><div class="headpill" id="headpill"><button onclick="sub('invite')" aria-label="دعوة الأصدقاء"><svg viewBox="0 0 24 24"><path d="M3.5 8h17v4h-17zM5.5 12v8.5h13V12M12 8v12.5M12 8s-4 .2-4-2.2C8 3.6 12 4 12 8Zm0 0s4 .2 4-2.2C16 3.6 12 4 12 8Z"/></svg></button><button onclick="voiceCall()" aria-label="مكالمة صوتية"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></button></div>
+</header>
+
+<main id="main">
+<section class="view on" id="v-chat">
+  <p class="chatmsg" ondblclick="heartMsg(this)" oncontextmenu="event.preventDefault();msgMenu()">أهلاً، كيف أقدر أساعدك اليوم؟</p>
+  <div id="msgs"></div>
+  <div class="approve" hidden><h3>طلب موافقة</h3><p class="mut">لا يشتغل أي إجراء حساس إلا بعد موافقتك الصريحة، ويشرح الطلب بالضبط شو رح يصير.</p><button class="btn blue" onclick="toast('تمت الموافقة')">موافقة</button><button class="btn" onclick="toast('تم الرفض')">رفض</button></div>
+  <div class="opts" hidden><button onclick="pickOpt(this)">خيار أول</button><button onclick="pickOpt(this)">خيار ثانٍ</button></div>
+  <div class="card" hidden><h3>بطاقة تفاعلية</h3><p>بطاقات الخرائط والمنتجات والرحلات والجداول والمساحات والمستندات تظهر داخل المحادثة وتفتح بمكانها.</p></div>
+</section>
+<section class="view" id="v-feed">
+  <h1>الموجز</h1>
+  <div class="promptpill" onclick="sub('feedprompt')">أنشئ لي موجزًا يتضمن اهتماماتي. اجعل الأسلوب واضحًا ومباشرًا…</div>
+  <article class="post"><div class="posthead"><span class="posticon">⭐</span><div class="grow">أهم تحديثات اليوم باختصار: تظهر هنا المنشورات المختارة حسب اهتماماتك، مع <a href="#" onclick="return false">روابط لمصادرها</a>، حتى تطلع عليها بسرعة دون تصفح طويل ودون عناوين مصيدة للنقرات.</div></div>
+  <div class="postimg" aria-hidden="true"></div>
+  <div class="postfoot"><button onclick="heart(this)" aria-label="إعجاب"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></button><button onclick="go('chat')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>مناقشة</button><span class="time">٢٦ د<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></div></article>
+  <article class="post"><div class="posthead"><span class="posticon">📰</span><div class="grow">منشور آخر من موجزك: كل منشور له شرح واضح وصورة عند توفرها، ويمكنك الإعجاب به أو مناقشته في المحادثة، بحسب <a href="#" onclick="return false">المصدر نفسه</a>.</div></div>
+  <div class="postfoot"><button onclick="heart(this)" aria-label="إعجاب"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></button><button onclick="go('chat')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>مناقشة</button><span class="time">ساعة<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span></div></article>
+</section>
+<section class="view" id="v-ideas"><h1>الأفكار</h1>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">🎭</span><div class="grow"><h3>يمكنني إنشاء فيديو أو صورة من فكرتك</h3><p>صف المشهد الذي تتخيله وسأحوّله إلى عمل بصري جاهز للمشاركة.</p></div></div>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">🎁</span><div class="grow"><h3>يمكنني مساعدتك في اختيار هدية مناسبة</h3><p>أخبرني عن المناسبة والميزانية وسأقترح خيارات تناسب ذوق صاحبها.</p></div></div>
+  <h2 class="ideacat">الإدارة المالية</h2>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">🛡️</span><div class="grow"><h3>يمكنني مراجعة اشتراكاتك ووثائقك</h3><p>أفحص ما ترسله وألخص البنود المهمة والمواعيد التي تحتاج متابعة.</p></div></div>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">💰</span><div class="grow"><h3>ضع هدفًا للادخار وسأتابع تقدّمك</h3><p>حدّد المبلغ والموعد، وسأنبّهك عندما تخرج عن المسار.</p></div></div>
+  <h2 class="ideacat">صحة ولياقة بدنية</h2>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">🏃</span><div class="grow"><h3>يمكنني بناء خطة تدريب تناسب مستواك</h3><p>خطة أسبوعية بسيطة مع متابعة وتعديل حسب تقدّمك.</p></div></div>
+  <h2 class="ideacat">سفر</h2>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">📍</span><div class="grow"><h3>استيقظ كل صباح لتعرف الأماكن القريبة منك</h3><p>مطاعم جديدة وفعاليات وإغلاقات طرق وتنبيهات طقس، كل منها مرتبط بمصدره.</p></div></div>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">🧳</span><div class="grow"><h3>يمكنني العثور على حجوزات رحلتك وإدارتها</h3><p>الرحلات الجوية والفنادق وتأجير السيارات؛ أخبرني بالمكان والوقت وسأقارن الخيارات.</p></div></div>
+  <div class="idea" onclick="go('chat')"><span class="ideaicon">✈️</span><div class="grow"><h3>أتتبع رحلاتك الجوية وأنبّهك عند أي تغيير</h3><p>أعد توجيه التأكيد أو الصق التفاصيل، وإذا لم تتلقَّ ردًا فأنت على الطريق الصحيح.</p></div></div>
+</section>
+<section class="view" id="v-goals"><h1>أهداف</h1>
+<div class="goalgroup"><div class="grouphead"><span class="dot"><i></i></span><span style="color:#30d158">تتبع</span><button class="plus" onclick="toast('إضافة تتبع')">+</button></div><div class="goal"><button class="check" onclick="this.classList.toggle('on');this.textContent=this.classList.contains('on')?'✓':''"></button><div class="grow"><h3>عنصر قيد المتابعة</h3><p>تحديثات التقدّم والتنبيهات تظهر هنا.</p></div><span class="drag">⋮</span></div></div>
+<div class="goalgroup"><div class="grouphead"><span class="dot blue"><i></i></span><span style="color:#0a84ff">الأهداف</span><button class="plus" onclick="toast('إضافة هدف')">+</button></div><div class="goal"><button class="check" onclick="this.classList.toggle('on');this.textContent=this.classList.contains('on')?'✓':''"></button><div class="grow"><h3>هدف جديد</h3><p>وصف مختصر للهدف والخطوة التالية وتقدّمك حتى الآن.</p></div><span class="drag">⋮</span></div></div>
+<h2 style="font-size:25px;font-weight:600;margin:30px 0 6px">إنشاء هدف</h2><div class="creategoal"><span class="cgicon">♡</span><div class="grow"><h3>صحة</h3></div><button class="plus" onclick="toast('إنشاء هدف صحة')">+</button></div><div class="creategoal"><span class="cgicon">👥</span><div class="grow"><h3>علاقات</h3></div><button class="plus" onclick="toast('إنشاء هدف علاقات')">+</button></div><div class="creategoal"><span class="cgicon">$</span><div class="grow"><h3>الشؤون المالية</h3></div><button class="plus" onclick="toast('إنشاء هدف الشؤون المالية')">+</button></div><div class="creategoal"><span class="cgicon">🏢</span><div class="grow"><h3>عمل</h3></div><button class="plus" onclick="toast('إنشاء هدف عمل')">+</button></div><div class="creategoal"><span class="cgicon">🎨</span><div class="grow"><h3>الاهتمامات</h3></div><button class="plus" onclick="toast('إنشاء هدف الاهتمامات')">+</button></div><div class="creategoal"><span class="cgicon">💻</span><div class="grow"><h3>الإنتاجية</h3></div><button class="plus" onclick="toast('إنشاء هدف الإنتاجية')">+</button></div><div class="creategoal"><span class="cgicon">◎</span><div class="grow"><h3>شيء آخر</h3></div><button class="plus" onclick="toast('إنشاء هدف شيء آخر')">+</button></div>
+<div class="goalgroup"><div class="grouphead"><span class="dot"><i></i></span><span>الأهداف المكتملة</span></div><div class="goal"><button class="check on" onclick="this.classList.toggle('on');this.textContent=this.classList.contains('on')?'✓':''">✓</button><div class="grow"><h3>هدف مكتمل</h3><p>الأهداف المكتملة تبقى هنا، واسحب للترتيب أو التداخل.</p></div><span class="drag">⋮</span></div></div>
+</section>
+<section class="view" id="v-library">
+  <div class="seg2"><button class="on" onclick="libSeg(this)">الملفات</button><button onclick="libSeg(this)">الوسائط</button></div>
+  <div id="libfiles"><div class="filerow"><span class="fileicon">تطبيق</span><div class="grow"><b>مساحة</b><small>المساحة</small></div><span class="drag">⋮</span></div><div class="filerow"><span class="fileicon">ويب</span><div class="grow"><b>صفحة ويب</b><small>ويب</small></div><span class="drag">⋮</span></div><div class="filerow"><span class="fileicon">نص</span><div class="grow"><b>مستند نصي</b><small>نص</small></div><span class="drag">⋮</span></div><div class="filerow"><span class="fileicon">بي دي إف</span><div class="grow"><b>ملف بي دي إف</b><small>بي دي إف</small></div><span class="drag">⋮</span></div><div class="filerow"><span class="fileicon">مستند</span><div class="grow"><b>مستند</b><small>مستند</small></div><span class="drag">⋮</span></div><div class="filerow"><span class="fileicon">صورة</span><div class="grow"><b>صورة</b><small>وسائط</small></div><span class="drag">⋮</span></div></div>
+  <div class="mediagrid" id="libmedia"><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div><div>🖼️</div></div>
+</section>
+</main>
+
+<div class="composer" id="composer">
+  <button onclick="attach()" aria-label="إرفاق"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <input id="inp" placeholder="مراسلة" oninput="document.getElementById('composer').classList.toggle('has-text',!!this.value.trim())" onkeydown="if(event.key==='Enter')send()">
+  <button class="micbtn" onclick="dictate()" aria-label="إملاء"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button class="send" onclick="send()" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+</div>
+
+<nav>
+  <button data-t="chat" onclick="go('chat')"><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 7 2 12c0 2.9 1.5 5.4 3.9 7L5 22l3.4-1.7c1.1.4 2.3.7 3.6.7 5.5 0 10-4 10-9S17.5 3 12 3Z"/></svg>محادثة</button>
+  <button data-t="feed" onclick="go('feed')"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2M7 9h6M7 13h6"/></svg>خلاصة</button>
+  <button data-t="ideas" onclick="go('ideas')"><svg viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 1 3.6 10.8c-.6.5-.9 1-1 2.2H9.4c-.1-1.2-.4-1.7-1-2.2A6 6 0 0 1 12 3Z"/></svg>أفكار</button>
+  <button data-t="goals" onclick="go('goals')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8 12.5 2.7 2.7L16.5 9"/></svg>أهداف</button>
+  <button data-t="library" onclick="go('library')"><svg viewBox="0 0 24 24"><path d="m7 3 3.5 4L7 11 3.5 7 7 3Z"/><path d="M16.5 3.5 20 10h-7l3.5-6.5Z"/><circle cx="7" cy="17" r="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>مكتبة</button>
+</nav>
+
+<div class="drawer" id="drawer" onclick="if(event.target===this)drawer(false)">
+  <div class="panel">
+    <b style="font-size:27px">المساعد</b>
+    <h4>علامات التبويب</h4><div class="hint">يمكنك إعادة الترتيب من خلال الضغط المطوّل</div>
+    <div class="lrow sel" onclick="drawer(false);go('chat')"><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 7 2 12c0 2.9 1.5 5.4 3.9 7L5 22l3.4-1.7c1.1.4 2.3.7 3.6.7 5.5 0 10-4 10-9S17.5 3 12 3Z"/></svg><span class="grow">دردشة أساسية</span></div>
+    <div class="lrow" onclick="drawer(false);go('feed')"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2M7 9h6M7 13h6"/></svg><span class="grow">الموجز</span></div>
+    <div class="lrow" onclick="drawer(false);go('ideas')"><svg viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 1 3.6 10.8c-.6.5-.9 1-1 2.2H9.4c-.1-1.2-.4-1.7-1-2.2A6 6 0 0 1 12 3Z"/></svg><span class="grow">الأفكار</span></div>
+    <div class="lrow" onclick="drawer(false);go('goals')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8 12.5 2.7 2.7L16.5 9"/></svg><span class="grow">الأهداف</span></div>
+    <div class="lrow" onclick="drawer(false);go('library')"><svg viewBox="0 0 24 24"><path d="m7 3 3.5 4L7 11 3.5 7 7 3Z"/><path d="M16.5 3.5 20 10h-7l3.5-6.5Z"/><circle cx="7" cy="17" r="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="grow">المكتبة</span></div>
+    <div class="divider"></div><h4>المزيد</h4>
+    <div class="lrow" onclick="drawer(false);sub('connectors')"><svg viewBox="0 0 24 24"><path d="M9 2.5V8M15 2.5V8M6.5 8h11v2.5a5.5 5.5 0 0 1-11 0V8ZM12 16v5.5"/></svg><span class="grow">الروابط</span></div>
+    <div class="lrow" onclick="toast('إنشاء مساحة')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span class="grow">إنشاء مساحة</span></div>
+    <div class="divider"></div><h4>المساحات</h4>
+    <div class="lrow" onclick="drawer(false);go('library')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 9h17"/></svg><span class="grow">مساحة</span></div>
+    <div class="divider"></div><h4>الدردشات الجانبية</h4>
+    <div class="lrow" onclick="drawer(false);go('chat')"><span class="grow">محادثة جانبية</span><button class="chip" onclick="event.stopPropagation();toast('تثبيت · إعادة تسمية · أرشفة · حذف')">⋯</button></div>
+    <div class="spacer"></div>
+    <div class="bottomrow">
+      <button class="circle" style="width:58px;height:58px" onclick="drawer(false);settings(true)" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M10.3 3.2h3.4l.7 2.6 2.5-1 2.4 2.4-1 2.5 2.6.7v3.4l-2.6.7 1 2.5-2.4 2.4-2.5-1-.7 2.6h-3.4l-.7-2.6-2.5 1-2.4-2.4 1-2.5-2.6-.7v-3.4l2.6-.7-1-2.5 2.4-2.4 2.5 1 .7-2.6Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="searchpill" onclick="drawer(false);searchSheet(true)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></svg>بحث</div>
+      <button class="circle" style="width:58px;height:58px" onclick="drawer(false);go('chat')" aria-label="دردشة جديدة"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="sttop">
+    <button class="circle" onclick="sheet(false)" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <span class="stavatar"><span class="avatar"><img class="avatar-photo" alt="الأفاتار"></span><span class="pencil" role="button" aria-label="تغيير الأفاتار" title="تغيير الأفاتار"><svg viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></span></span>
+    <button class="circle" onclick="toast('مشاركة الأفاتار')" aria-label="مشاركة"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/></svg></button>
+  </div>
+  <div class="stname">المساعد</div>
+  <div class="stsub" id="stsub">جاهز</div>
+  <div class="segicons" id="seg"></div>
+  <div id="stbody"></div>
+</div>
+
+<div class="sheet" id="searchsheet">
+  <div class="row"><b style="font-size:22px" class="grow">بحث المحادثات</b>
+  <button class="circle" onclick="searchSheet(false)"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <input class="search" style="margin-top:16px" placeholder="ابحث في كل المحادثات…" oninput="toast(this.value?'نتائج عن: '+this.value:'')">
+  <p class="mut">يبحث في المحادثة الرئيسية والمحادثات الجانبية، بما فيها المؤرشفة، والأحدث أولاً.</p>
+</div>
+
+<div class="sheet" id="settings">
+  <div class="sethead"><button class="circle" onclick="settings(false)" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><b>الإعدادات</b></div>
+  <div class="plancard"><div class="row"><b class="grow" style="font-size:20px">الخطة المجانية</b><span class="mut">النسبة المستخدمة</span></div>
+  <p class="mut">يُعاد تعيين حد الاستخدام الأسبوعي دورياً</p><div class="bar"><i></i></div>
+  <b style="font-size:19px">رموز إضافية</b><p class="mut">النسبة المستخدمة من الرموز الإضافية</p><div class="bar extra"><i></i></div>
+  <div class="upgrade" onclick="toast('ترقية')">ترقية</div></div>
+  <div class="setgroup"><div class="lrow" onclick="sub('connectors')"><svg viewBox="0 0 24 24"><path d="M9 2.5V8M15 2.5V8M6.5 8h11v2.5a5.5 5.5 0 0 1-11 0V8ZM12 16v5.5"/></svg><span class="grow">الروابط</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('المحفظة')"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2ZM16.5 14h.01"/></svg><span class="grow">المحفظة</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('مخزن بيانات الاعتماد الآمن')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="12" r="2.2"/><path d="M11 12h7M15.5 12v2.5"/></svg><span class="grow">مخزن بيانات الاعتماد الآمن</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('perms')"><svg viewBox="0 0 24 24"><path d="M7 11.5V6a1.5 1.5 0 0 1 3 0V5a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v6.5c0 4.5-2.6 8-6.5 8S4 17.5 3.2 13L2 8.6c-.2-1 .8-1.8 1.7-1.3L7 9.5"/></svg><span class="grow">الأذونات</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('قنوات المراسلة')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="grow">قنوات المراسلة</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('الأجهزة')"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3 16.5c2-1.8 4-1.8 6 0 2 1.8 4 1.8 6 0 2-1.8 4-1.8 6 0"/></svg><span class="grow">الأجهزة</span><span class="chev">‹</span></div></div>
+  <div class="setgroup"><div class="lrow" onclick="toast('الإشعارات')"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15ZM10 21a2.2 2.2 0 0 0 4 0"/></svg><span class="grow">الإشعارات</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('المظهر')"><svg viewBox="0 0 24 24"><path d="m14.5 4.5 5 5L9 20l-5.5 1.5L5 16 14.5 4.5ZM12.5 6.5l5 5"/></svg><span class="grow">المظهر</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('browser')"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg><span class="grow">المتصفح</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('الصوت والأفاتار')"><svg viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0M5 11v4a2 2 0 0 0 2 2h1v-8H7a2 2 0 0 0-2 2ZM19 11v4a2 2 0 0 1-2 2h-1v-8h1a2 2 0 0 1 2 2ZM16 19a4 4 0 0 1-4 2"/></svg><span class="grow">الصوت والأفاتار</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('قفل التطبيق')"><svg viewBox="0 0 24 24"><path d="M4 11 12 3l8 8v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20v-9ZM12 17h.01"/></svg><span class="grow">قفل التطبيق</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('assistant')"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="m10 18 2-2 2 2"/></svg><span class="grow">المساعد الافتراضي</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('إضافة إلى الشاشة الرئيسية')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h.01M12 20h.01M17 20h.01"/></svg><span class="grow">إضافة إلى الشاشة الرئيسية</span><span class="chev">‹</span></div></div>
+  <div class="setgroup"><div class="lrow" onclick="toast('تحصيل رمز الإحالة')"><svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4"/><path d="M5.5 12v8.5h13V12M12 8v12.5M12 8s-4 .2-4-2.2C8 3.6 12 4 12 8Zm0 0s4 .2 4-2.2C16 3.6 12 4 12 8Z"/></svg><span class="grow">تحصيل رمز الإحالة</span><span class="chev">‹</span></div></div>
+  <div class="setgroup"><div class="lrow" onclick="sub('data')"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9.5H5z"/></svg><span class="grow">عناصر التحكم في البيانات</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('help')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">الإبلاغ عن مشكلة</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('help')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.5 5.5 4 4M14.5 14.5l4 4M18.5 5.5l-4 4M9.5 14.5l-4 4"/></svg><span class="grow">المساعدة والدعم</span><span class="chev">‹</span></div><div class="lrow" onclick="sub('updates')"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span class="grow">تحديثات التطبيق</span><span class="chev">‹</span></div><div class="lrow" onclick="toast('المعلومات القانونية')"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5L12 3ZM8.8 12l2.2 2.2 4.2-4.4"/></svg><span class="grow">المعلومات القانونية</span><span class="chev">‹</span></div></div>
+  <div class="acctlabel">حسابك</div>
+  <div class="setgroup"><div class="lrow" onclick="toast('حساب ميتا')"><svg viewBox="0 0 24 24"><path d="M7 16.5c-2 0-3.5-2-3.5-4.5S5 7.5 7 7.5c3.5 0 6.5 9 10 9 2 0 3.5-2 3.5-4.5S19 7.5 17 7.5c-3.5 0-6.5 9-10 9Z"/></svg><span class="grow">حساب ميتا<div class="mut" style="font-size:14px">كلمة السر وتفاصيل الأمان والتفاصيل الشخصية</div></span><span class="chev">‹</span></div></div>
+  <div class="logout" onclick="toast('تسجيل الخروج')">تسجيل الخروج</div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function __safeJSONParse(v,f){try{var r=JSON.parse(v);return r===undefined?(f===undefined?null:f):r}catch(e){return f===undefined?null:f}}function __escHTML(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+const $=id=>document.getElementById(id);
+function go(t){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+t));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+ $("composer").style.display=t==="chat"?"flex":"none";$("main").scrollTop=0;
+ $("status").textContent={chat:"جاهز",feed:"الموجز",ideas:"الأفكار",goals:"الأهداف",library:"المكتبة"}[t]||"جاهز";
+ var hl=$("headleft"),hp=$("headpill");hp.style.display=t==="chat"?"flex":"none";hl.hidden=t==="chat"||t==="ideas";
+ hl.innerHTML=t==="feed"?'<svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>':"•••";
+ hl.onclick=function(){sub(t==="feed"?"feedprompt":t==="goals"?"goalsmenu":"libmenu")};
+ }
+go("chat");
+function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200)}
+function drawer(o){$("drawer").classList.toggle("on",o)}
+function sheet(o){$("sheet").classList.toggle("on",o)}
+function settings(o){$("settings").classList.toggle("on",o)}
+function searchSheet(o){$("searchsheet").classList.toggle("on",o)}
+function invite(){if(navigator.share)navigator.share({title:"المساعد",text:"جرّب المساعد"}).catch(()=>{});else toast("رابط الدعوة جاهز للمشاركة")}
+function voiceCall(){toast("بدء محادثة صوتية حية…");$("status").textContent="مكالمة صوتية"}
+function chip(b){document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));b.classList.add("on")}
+function heart(b){const s=b.querySelector("svg");const on=s.style.fill==="rgb(233, 30, 99)";s.style.fill=on?"none":"#e91e63";s.style.stroke=on?"currentColor":"#e91e63"}
+function native(){if(window.AgentBridge&&AgentBridge.openNative)AgentBridge.openNative("");else toast("حاسوب الوكيل بيفتح من داخل التطبيق")}
+function attach(){const i=document.createElement("input");i.type="file";i.onchange=()=>toast("أُرفق: "+(i.files[0]?.name||""));i.click()}
+function dictate(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R)return toast("الإملاء غير متاح بهالمتصفح");
+ const r=new R();r.lang="ar-JO";r.onresult=e=>{$("inp").value=e.results[0][0].transcript};r.start();toast("احكي…")}
+function send(){if(!$("msgs"))return;const v=$("inp").value.trim();if(!v)return;$("inp").value="";
+ const e=__escHTML(v);
+ $("msgs").innerHTML+=`<p class="chatmsg me">${e}</p><p class="chatmsg">وصلت. «${e}» — بنفذها وبأكدلك بالنتيجة.</p>`;
+ $("main").scrollTop=1e9}
+let goals=__safeJSONParse(localStorage.getItem("goals")||'[]')||[];
+function renderGoals(){}
+function saveGoals(){localStorage.setItem("goals",JSON.stringify(goals))}
+function addGoal(){}
+renderGoals();
+const segIcons={
+النشاط:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+الموافقات:'<svg viewBox="0 0 24 24"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5L12 3ZM8.8 12l2.2 2.2 4.2-4.4"/></svg>',
+القادم:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg>',
+الهوية:'<svg viewBox="0 0 24 24"><path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 5-1.5 7M9.2 8.2A5 5 0 0 1 17 12c0 3-.3 5.5-1 8M6.3 6.3A8 8 0 0 1 20 12c0 2.5-.2 4.8-.7 7M4.5 10.5A8 8 0 0 0 4 14c0 2 .2 4 .7 6"/></svg>',
+البريد:'<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>'};
+const tileIcon='<svg viewBox="0 0 24 24"><path d="m7 3 3.5 4L7 11 3.5 7 7 3Z"/><path d="M16.5 3.5 20 10h-7l3.5-6.5Z"/><circle cx="7" cy="17" r="3.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>';
+function stRow(t,sub,time){return `<div class="strow"><span class="sttile">${tileIcon}</span><div class="grow"><b>${t}</b><span class="sub2">${sub}</span><span class="time2">${time}</span></div></div>`}
+const segViews={
+النشاط:()=>`<div class="sthead"><span>مهام مجدولة</span><span class="chev">⌃</span></div><div class="sthead"><span>اليوم</span><span class="chev">⌄</span></div>`
+ +stRow('مهمة قيد التنفيذ','آخر خطوة من عمل وكيلك تظهر هنا','الآن')
+ +stRow('إنجاز مهمة','ملخص قصير لما تم إنجازه','قبل ساعة')
+ +stRow('تحديث هدف','تقدّم أحد أهدافك وخطوته التالية','قبل ساعتين'),
+الموافقات:()=>`<div class="sthead"><span>سجل الموافقات</span></div>`
+ +stRow('تنفيذ إجراء على خدمة مرتبطة','تنفيذ هذا الإجراء لأجل إتمام مهمتك','مسموح بها · منذ ساعة')
+ +stRow('مشاركة معلومات مع موقع','يمكن مشاركة المعلومات مع هذا الموقع في أي وقت','مسموح بها · منذ ساعة'),
+القادم:()=>`<div class="sthead"><span>مهام المتصفح</span><button class="pluscircle" onclick="toast('مهمة متصفح جديدة')">+</button></div>
+ <div style="text-align:center;margin-top:36px"><b style="font-size:17.5px">متابعة مهمة في المتصفح</b><div class="mut" style="direction:ltr">مثال</div></div>`,
+الهوية:()=>`<b style="font-size:19px">المساعد</b>
+ <button class="editbtn" onclick="sub('identity')">تعديل <svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></button>
+ <div class="idgrid">
+  <div class="idcard soul"><b>الروح</b><small>الوصول بعناية</small><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></div>
+  <div class="idcard mem"><b>الذاكرة</b><small>الوصول بعناية</small><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg></div>
+ </div>`,
+البريد:()=>`<div class="sthead"><span>بريد وكيلك</span></div>`
+ +stRow('رسالة واردة','آخر رسائل بريد وكيلك تظهر هنا','اليوم')
+ +`<button class="editbtn" onclick="toast('إعداد بريد الوكيل')">إعداد البريد</button>`};
+$("seg").innerHTML=Object.keys(segViews).map((k,i)=>`<button class="${i?'':'on'}" aria-label="${k}" onclick="segPick(this,'${k}')">${segIcons[k]}</button>`).join("");
+function segPick(b,k){document.querySelectorAll("#seg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("stbody").innerHTML=segViews[k]();$("stsub").textContent=k==='النشاط'?'جاهز':k}
+$("stbody").innerHTML=segViews["النشاط"]();
+const q=new URLSearchParams(location.search);if(q.get("tab"))go(q.get("tab"));
+if(q.get("sheet"))sheet(true);if(q.get("drawer"))drawer(true);if(q.get("settings"))settings(true);
+
+function pickOpt(b){$("inp").value=b.textContent;send()}
+function heartMsg(el){el.style.color=el.style.color?"":"#e91e63";toast("❤️")}
+function msgMenu(){toast("رد · نسخ · تحديد · مشاركة · عرض المصادر · حذف")}
+function discuss(){go("chat")}
+function topAction(){toast("خيارات")}
+function libSeg(b){document.querySelectorAll(".seg2 button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const m=b.textContent.trim()==="الوسائط";const g=document.getElementById("libmedia"),fl=document.getElementById("libfiles");if(g)g.classList.toggle("on",m);if(fl)fl.style.display=m?"none":"block"}
+addEventListener("message",e=>{});
+const chatFrame=document.querySelector("#v-chat iframe");
+if(chatFrame)chatFrame.addEventListener("load",()=>{try{const d=chatFrame.contentDocument;const w=chatFrame.contentWindow;
+ w.addEventListener("message",e=>{if(e.data&&e.data.type==="draft"){const i=d.getElementById("input");if(i){i.value=e.data.text;i.dispatchEvent(new w.Event("input",{bubbles:true}));i.focus()}}})}catch(err){}});
+
+</script>
+<style>
+#sub{position:fixed;inset:0;background:#111;color:#fff;z-index:60;display:none;overflow:auto;padding:14px;font-family:system-ui}
+#sub.on{display:block}.subhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}.subhead b{flex:1;text-align:center;font-size:19px}
+.scard{background:#2b2b2e;border-radius:24px;padding:16px;margin:12px 0}.scard .lrow{border-top:1px solid #444;padding:14px 2px}
+.scard .lrow:first-child{border-top:0}.seg3{display:flex;background:#2b2b2e;border-radius:999px;padding:4px;margin:12px 0}
+.seg3 button{flex:1;background:none;border:0;color:#aaa;padding:10px;border-radius:999px;font-size:16px}.seg3 button.on{background:#4a4a4e;color:#fff}
+.searchbar{background:#2b2b2e;border-radius:999px;padding:13px 18px;color:#999;margin:10px 0}
+.tgl{width:52px;height:32px;border-radius:999px;background:#555;position:relative;flex:none;cursor:pointer}
+.tgl i{position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.tgl.on{background:#0a84ff}.tgl.on i{transform:translateX(-20px)}
+.sharow{display:flex;gap:18px;justify-content:center;padding:18px 0}.sharow div{text-align:center;font-size:13px}
+.sharow span{display:flex;width:56px;height:56px;border-radius:50%;background:#2b2b2e;align-items:center;justify-content:center;font-size:20px;margin-bottom:6px}
+.menu{background:#3a3a3e;border-radius:22px;padding:8px 16px;margin:12px 0}.menu .lrow{padding:13px 2px;border-top:1px solid #555}.menu .lrow:first-child{border-top:0}
+.idcards{display:flex;gap:12px}.idcards div{flex:1;border-radius:20px;padding:16px;min-height:110px}
+textarea.feedp{width:100%;box-sizing:border-box;background:#2b2b2e;color:#fff;border:0;border-radius:22px;padding:16px;font-size:16px;min-height:150px}
+</style>
+<div id="sub"><div class="subhead"><button class="circle" onclick="sub(false)" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><b id="subtitle"></b><span style="width:52px"></span></div><div id="subbody"></div></div>
+<script>
+const SUB={
+connectors:['الروابط',`<div class="searchbar">بحث</div><div class="seg3"><button class="on">متوفرة</button><button>متصل</button></div>
+<div class="mut">الموصلات المميزة</div>
+${[['Gmail','ابحث في بريدك الإلكتروني واقرأه وأرسله'],['Instagram','تصفح منشوراتك وقصصك'],['تقويم Google','اعرض أحداثك وجدولها'],['Google Drive','ابحث في ملفاتك وافتحها']].map(x=>`<div class="scard"><div class="row"><b class="grow">${x[0]}</b><span style="color:#0a84ff">التواصل</span></div><p class="mut">${x[1]}</p></div>`).join('')}
+<div class="mut">طعام</div>${['PCExpress','DoorDash','OpenTable','Deglaze'].map(x=>`<div class="scard"><div class="row"><b class="grow">${x}</b><span style="color:#0a84ff">التواصل</span></div></div>`).join('')}
+<div class="mut">من هذا الجهاز</div>${['التقويم','جهات الاتصال','الرسائل','لوحة الاتصال الهاتفي'].map(x=>`<div class="scard"><div class="row"><b class="grow">${x}</b><span style="color:#0a84ff">عرض</span></div></div>`).join('')}`],
+perms:['الأذونات',`<div class="mut">إعدادات الموصل الافتراضية</div>
+<div class="scard"><div class="lrow"><span class="grow"><b>طلب بعض الإجراءات</b><div class="mut">قبل الإجراءات التي قد تؤدي إلى مشاركة معلوماتك أو إجراء تغييرات مهمة</div></span><span>✓</span></div>
+<div class="lrow"><span class="grow"><b>السؤال دائماً</b><div class="mut">قبل أي إجراء</div></span></div></div>
+<div class="mut">الإعدادات الافتراضية للوصول إلى الويب</div>
+<div class="scard"><div class="lrow"><span class="grow"><b>طلب بعض الإجراءات</b><div class="mut">عند استخدام متصفحك لمشاركة معلوماتك أو عندما يكون موقع الويب غير معروف</div></span><span>✓</span></div>
+<div class="lrow"><span class="grow"><b>السؤال دائماً</b><div class="mut">السؤال قبل الوصول إلى أي موقع ويب</div></span></div></div>
+<div class="mut">إدارة الأذونات</div><div class="scard">
+<div class="lrow" onclick="sub('connectors')"><span class="grow">الروابط</span><span class="mut">9 ›</span></div>
+<div class="lrow"><span class="grow">المساحات والمهام المجدولة</span><span>›</span></div></div>`],
+browser:['المتصفح',`<div class="mut">المتصفحات الخاصة بك على أجهزتك الأخرى</div>
+<div class="scard"><div class="lrow"><span class="grow">استخدام المتصفحات الخاصة بك على أجهزتك الأخرى</span><span class="mut">اسأل ›</span></div></div>
+<div class="mut">أدوات القراءة</div><div class="scard"><div class="lrow"><span class="grow">زيارة مواقع الويب</span><span class="mut">السماح ›</span></div></div>
+<div class="mut">أدوات الكتابة والحذف</div><div class="scard">
+${[['ملء بيانات الاعتماد المحفوظة','السماح'],['تنزيل الملفات','السماح'],['تحميل الملفات','اسأل']].map(x=>`<div class="lrow"><span class="grow">${x[0]}</span><span class="mut">${x[1]} ›</span></div>`).join('')}</div>
+<div class="mut">إجراءات في الخلفية</div><div class="scard"><div class="lrow"><span class="grow">مزامنة في الخلفية</span><span class="mut">السماح ›</span></div></div>
+<div class="scard" style="text-align:center;color:#ff453a">إعادة تعيين إلى القيم الافتراضية</div>`],
+assistant:['المساعد الافتراضي',`<div class="scard"><div class="lrow"><span class="grow">تعيين كمساعد افتراضي</span><span>›</span></div></div>
+<div class="scard"><div class="row"><span class="grow"><b>محادثاتي في دردشة جانبية</b><div class="mut">عند تعيين المساعد الافتراضي، تُفتح المحادثات الجديدة في دردشة جانبية بدلاً من الدردشة الرئيسية</div></span><span class="tgl on" onclick="this.classList.toggle('on')"><i></i></span></div></div>`],
+data:['عناصر التحكم في البيانات',`<div class="scard"><b>خصوصيتك تهمنا</b><p class="mut">تعرف على الخطوات التي نتخذها للحفاظ على خصوصية معلوماتك وأمانها</p></div>
+<div class="scard"><div class="row"><span class="grow"><b>المساعدة على تحسين نماذج الذكاء الاصطناعي الخاصة بنا</b><div class="mut">اسمح باستخدام محادثاتك مع المساعد لتطوير الذكاء الاصطناعي في ميتا وتحسينه</div></span><span class="tgl" onclick="this.classList.toggle('on')"><i></i></span></div></div>
+<div class="scard"><div class="lrow"><span class="grow">دردشات جانبية مؤرشفة</span><span>›</span></div>
+<div class="lrow"><span class="grow">استيراد الذاكرة إلى المساعد</span><span>›</span></div>
+<div class="lrow"><span class="grow">تنزيل بيانات وكيلك</span><span>⇩</span></div></div>
+<div class="scard" style="text-align:center;color:#ff453a">إعادة تعيين وكيلك</div>`],
+help:['المساعدة والدعم',`<div class="scard"><div class="lrow"><span class="grow">مركز مساعدة المساعد</span><span>↗</span></div>
+<div class="lrow"><span class="grow">إرسال ملاحظات</span><span>›</span></div></div>
+<div class="scard"><div class="row"><span class="grow">هز الهاتف للإبلاغ عن مشكلة</span><span class="tgl on" onclick="this.classList.toggle('on')"><i></i></span></div></div>`],
+updates:['إعدادات تحديث التطبيق',`<div class="scard" style="background:#fff;color:#111"><b>تحديثات التطبيق</b>
+<div class="row" style="margin-top:14px"><span class="grow">تحديث المساعد تلقائياً<div class="mut">يمكنك تنزيل تحديثات التطبيق تلقائياً</div></span><span class="tgl on" onclick="this.classList.toggle('on')"><i></i></span></div>
+<b style="display:block;margin-top:20px">الإشعارات</b>
+<div class="row" style="margin-top:14px"><span class="grow">تحديث المساعد متوفر<div class="mut">تلقي إشعارات عند توفر تحديثات</div></span><span class="tgl on" onclick="this.classList.toggle('on')"><i></i></span></div></div>`],
+invite:['دعوة الأصدقاء',`<div class="scard" style="text-align:center"><div style="font-size:44px">● ● ● ●</div><h2 style="letter-spacing:4px">رمز الدعوة</h2>
+<p class="mut">بادر بدعوة صديق وسيحصل كلاكما على رموز إضافية عندما يستخدم رمزك في الإعدادات خلال 48 ساعة من الانضمام</p></div>
+<div class="scard">لقد حصلت على رموز من أصدقاء استخدموا رمزك</div>
+<div class="sharow">${[['𝕏','X'],['@','Threads'],['f','فيسبوك'],['◉','قصة على فيسبوك']].map(x=>`<div><span>${x[0]}</span>${x[1]}</div>`).join('')}</div>`],
+libmenu:['المكتبة',`<div class="menu">
+${['عرض كشبكة ▦','عرض كقائمة ☰','فرز حسب تاريخ آخر تعديل ✎','فرز حسب آخر فتح ◷','فرز حسب الاسم Aa','ملفات النظام ▭'].map((x,i)=>`<div class="lrow"><span class="grow">${x}</span>${i<3?'<span>✓</span>':''}</div>`).join('')}</div>`],
+goalsmenu:['أهداف',`<div class="menu">
+${['عرض الدرجات الصباحية ✓','إخفاء الدرجات الصباحية','عرض أولاً','تتبع ✓','الأهداف','فرز تلقائي','الأهداف المكتملة ◎'].map(x=>`<div class="lrow"><span class="grow">${x}</span></div>`).join('')}</div>`],
+feedprompt:['تعليمات الموجز',`<textarea class="feedp">أنشئ لي موجزاً يتضمن اهتماماتي. اجعل الأسلوب واضحاً ومباشراً، واحرص على سرعة الاطلاع عليه، وحاول تجنب اصطياد النقرات.</textarea>
+<div class="row" style="gap:12px;margin-top:14px"><button class="btn grow" onclick="sub(false)">إلغاء</button><button class="btn grow" onclick="sub(false);toast('تم الحفظ')">حفظ</button></div>`],
+identity:['المساعد',`<div class="scard"><div class="lrow"><span class="grow">تعديل ✎</span></div></div>
+<div class="idcards"><div style="background:linear-gradient(160deg,#7a4a2b,#2b2b2e)"><b>الروح</b><p class="mut">الوصول بعناية</p><span>♡</span></div>
+<div style="background:linear-gradient(160deg,#8c2b2b,#2b2b2e)"><b>الذاكرة</b><p class="mut">الوصول بعناية</p><span>⌕</span></div></div>`]
+};
+function sub(k){const el=document.getElementById('sub');if(!k){el.classList.remove('on');return}
+document.getElementById('subtitle').textContent=SUB[k][0];document.getElementById('subbody').innerHTML=SUB[k][1];el.classList.add('on');el.scrollTop=0}
+</script>
+<style id="settings-video-match">
+#settings{background:#0b0b0c;padding:14px 14px calc(20px + env(safe-area-inset-bottom));scrollbar-width:none}
+#settings::-webkit-scrollbar,#sub::-webkit-scrollbar{display:none}
+.sethead{margin:2px 0 18px;min-height:46px}.sethead b{font-size:17px;font-weight:600}
+.sethead .circle{width:46px;height:46px;background:#2d2d2f}.sethead .circle svg{width:22px;height:22px}
+.plancard,.setgroup,.logout{background:#2d2d2f;border-radius:24px;margin-bottom:18px}
+.plancard{padding:18px}.plancard b{font-size:16.5px}.plancard .mut{font-size:12.5px;color:#a7a7ad}
+.plancard .bar{height:5px;background:#4a4a4e;margin:12px 0 16px}.plancard .bar i{background:#0a84ff}
+.upgrade{font-size:14.5px;text-align:left;color:#0a84ff}
+.setgroup{padding:2px 18px}.setgroup .lrow{padding:16px 0;font-size:16.5px;gap:12px;border-bottom:1px solid #45464a}
+.setgroup .lrow svg{width:23px;height:23px}.setgroup .chev{font-size:20px;color:#8e8e93}
+.acctlabel{font-size:12.5px;color:#8e8e93;margin:0 4px 8px}
+.logout{padding:19px;text-align:center;font-size:16.5px;color:#ff453a}
+#sub{background:#0b0b0c;padding:14px 14px calc(24px + env(safe-area-inset-bottom));scrollbar-width:none}
+#sub .subhead{min-height:46px;margin-bottom:20px;position:relative;justify-content:center}
+#sub .subhead b{font-size:17px;font-weight:600;text-align:center}
+#sub .subhead .circle{position:absolute;inset-inline-start:0;width:46px;height:46px;background:#2d2d2f}
+#sub .subhead .circle svg{width:22px;height:22px}
+#sub .scard{background:#2d2d2f;border-radius:22px;padding:6px 18px;margin:10px 0 18px}
+#sub .scard .lrow{padding:16px 0;font-size:16px;border-top:1px solid #45464a;gap:12px}
+#sub .mut{color:#a7a7ad;font-size:13px}
+#sub .seclabel{color:#8e8e93;font-size:12.5px;margin:18px 4px 8px}
+#sub .searchbar{background:#2d2d2f;border-radius:999px;padding:14px 18px;color:#8e8e93;font-size:15px}
+#sub .seg3{background:#2d2d2f;padding:4px}#sub .seg3 button{padding:11px;font-size:15px;color:#c7c7cc}
+#sub .seg3 button.on{background:#4a4a4e;color:#fff}
+#sub .appicon{width:44px;height:44px;border-radius:12px;background:#fff;color:#111;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+#sub .link{color:#0a84ff;font-size:15px;flex:none}
+#sub .tgl{width:52px;height:32px;background:#4a4a4e}#sub .tgl.on{background:#0a84ff}
+#sub .bigicon{text-align:center;font-size:44px;margin:34px 0 10px}
+#sub .center{text-align:center}#sub .bluebtn{background:#0a84ff;color:#fff;border:0;border-radius:999px;padding:13px 34px;font:inherit;font-size:16px;cursor:pointer}
+#sub .preview{width:150px;height:250px;border:2px solid #c7c7cc;border-radius:30px;margin:6px auto 22px;padding:26px 14px;background:#000;overflow:hidden}
+#sub .preview .bub{background:#fff;border-radius:14px;height:42px;margin-top:34px}
+#sub .preview .bub2{background:#2d2d2f;border-radius:14px;height:24px;margin-top:14px;width:75%}
+#sub .swatches{display:flex;gap:12px;justify-content:center;background:#2d2d2f;border-radius:22px;padding:16px}
+#sub .swatches i{width:34px;height:34px;border-radius:50%;display:block;cursor:pointer}
+#sub .radio{width:22px;height:22px;border:2px solid #8e8e93;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+#sub .radio.on{background:#fff;color:#000;border-color:#fff}
+#sub textarea.report{width:100%;box-sizing:border-box;background:#2d2d2f;color:#fff;border:0;border-radius:20px;padding:16px;font:inherit;font-size:15px;min-height:120px;resize:none}
+#sub .catchips{display:flex;flex-wrap:wrap;gap:9px}
+#sub .catchips button{background:#2d2d2f;color:#fff;border:0;border-radius:999px;padding:10px 15px;font:inherit;font-size:14px;cursor:pointer}
+#sub .catchips button.on{background:#fff;color:#000}
+#sub .dialog{background:#2d2d2f;border-radius:26px;padding:24px 20px;margin-top:34vh;text-align:center}
+#sub .dialog .danger{width:100%;border:0;border-radius:999px;padding:15px;background:#ff375f;color:#fff;font:inherit;font-size:16.5px;cursor:pointer;margin-top:18px}
+#sub .dialog .cancel{width:100%;border:0;border-radius:999px;padding:15px;background:#3a3a3c;color:#fff;font:inherit;font-size:16.5px;cursor:pointer;margin-top:10px}
+#sub .gift{font-size:86px;text-align:center;margin:60px 0 18px}
+#sub .codein{width:100%;box-sizing:border-box;background:#2d2d2f;border:0;border-radius:16px;padding:16px;color:#fff;font:inherit;font-size:16px;text-align:center;margin:20px 0}
+</style>
+<script id="settings-video-match-js">
+(function(){
+const row=(t,s,r)=>`<div class="lrow"><span class="grow">${t}${s?`<div class="mut">${s}</div>`:''}</span>${r||'<span class="chev">‹</span>'}</div>`;
+const tog=on=>`<span class="tgl${on?' on':''}" onclick="this.classList.toggle('on')"><i></i></span>`;
+const app=(n,d,a)=>`<div class="scard"><div class="lrow"><span class="appicon">${n[0]}</span><span class="grow"><b>${n}</b><div class="mut">${d}</div></span><span class="link">${a||'التواصل'}</span></div></div>`;
+Object.assign(SUB,{
+connectors:['الروابط',`<div class="searchbar">بحث 🔍</div><div class="seg3"><button class="on" onclick="seg3(this)">متوفرة</button><button onclick="seg3(this)">متصل</button></div>
+<div class="seclabel">الموصلات المميزة</div>
+${app('Gmail','ابحث عن رسائل البريد الإلكتروني واقرأها وأرسلها في البريد الوارد لديك')}
+${app('Instagram','ابق على اطلاع على آخر المستجدات من الأصدقاء ومنشئي المحتوى الذين تتابعهم')}
+${app('تقويم Google','إدارة مناسبات التقويم والجدولة')}
+<div class="seclabel">الإنتاجية <span style="float:left">عرض الكل ‹</span></div>
+<div class="scard">${row('Google Drive','','<span class="link">التواصل</span>')}${row('جداول بيانات Google','','<span class="link">التواصل</span>')}${row('مستندات Google','','<span class="link">التواصل</span>')}</div>
+<div class="seclabel">طعام</div>
+<div class="scard">${row('DoorDash','','<span class="link">التواصل</span>')}${row('OpenTable','','<span class="link">عرض</span>')}${row('Deglaze','','<span class="link">التواصل</span>')}</div>
+<div class="seclabel">من هذا الجهاز <span style="float:left">عرض الكل ‹</span></div>
+<div class="scard">${row('التقويم','من هذا الجهاز','<span class="link">عرض</span>')}${row('جهات الاتصال','من هذا الجهاز','<span class="link">عرض</span>')}${row('الرسائل','من هذا الجهاز','<span class="link">عرض</span>')}${row('لوحة الاتصال الهاتفي','من هذا الجهاز','<span class="link">عرض</span>')}${row('الإشعارات','من هذا الجهاز','<span class="link">التواصل</span>')}</div>`],
+wallet:['المحفظة',`<div class="bigicon">👛</div><h2 class="center" style="font-size:21px">المحفظة</h2>
+<p class="mut center">أضف طرق دفع للسماح لوكيلك بإجراء عمليات شراء ومعاملات آمنة نيابة عنك.</p>
+<div class="seclabel">سجل عمليات الشراء</div><div class="scard">${row('عمليات الشراء التي سبقت الموافقة عليها')}</div>
+<div class="seclabel">المحافظ المرتبطة</div><div class="scard">${row('الرابط','','<span class="link">إضافة</span>')}${row('Shop Pay','','<span class="link">إضافة</span>')}</div>`],
+vault:['التخزين الآمن',`<div style="text-align:left"><button class="circle" style="background:#2d2d2f" onclick="toast('إضافة')">+</button></div>
+<p class="center" style="margin-top:34vh;font-size:16.5px">لم تُحفظ أي معلومات</p>
+<p class="mut center">خزّن كلمات السر أو تفاصيل المسافر بشكل آمن ليتمكن وكيلك من استخدامها</p>
+<p class="center"><button class="bluebtn" onclick="toast('إضافة')">إضافة</button></p>`],
+channels:['قنوات المراسلة',`<p class="mut">يمكنك الدردشة مع وكيلك في تطبيقات مراسلة أخرى</p>
+<div class="seclabel">متوفر</div><div class="scard">${row('واتساب')}</div>`],
+devices:['الأجهزة',`<div style="text-align:left"><button class="circle" style="background:#2d2d2f" onclick="toast('إضافة جهاز')">+</button></div>
+<div class="seclabel">هذا الجهاز</div><div class="scard">${row('هذا الجهاز','أندرويد · نشط')}</div>
+<div class="seclabel">الهواتف وأجهزة الكمبيوتر</div><div class="scard">${row('جهاز آخر','أندرويد')}</div>
+<div class="seclabel">وضع المطوّر</div><div class="scard"><div class="lrow"><span class="grow">السماح بأجهزة المجتمع</span>${tog(false)}</div></div>
+<p class="mut">لم يتم التحقق من أجهزة المجتمع بواسطة ميتا، وتحصل هذه الأجهزة على وصول كامل إلى وكيلك.</p>`],
+notifications:['الإشعارات',`<p class="mut">احصل على إشعار عندما يردّ وكيلك أو يُكمل مهمة.</p>
+<div class="scard"><div class="lrow"><span class="grow">إشعارات الردود</span>${tog(true)}</div>
+<div class="lrow"><span class="grow">إكمال المهام</span>${tog(true)}</div>
+<div class="lrow"><span class="grow">طلبات الموافقة</span>${tog(true)}</div></div>`],
+appearance:['المظهر',`<div class="preview"><div class="center" style="font-size:30px">✦</div><div class="center mut">المساعد</div><div class="bub"></div><div class="bub2"></div></div>
+<div class="seclabel">سمة الدردشة</div><div class="swatches">${['#ff2d92','#9b5de5','#0a84ff','#a98a68','#ffffff','#1e6fd9'].map(c=>`<i style="background:${c}" onclick="toast('سمة الدردشة')"></i>`).join('')}<i style="background:#2d2d2f;display:grid;place-items:center" onclick="toast('سمة الأفاتار')">✦</i></div>
+<div class="seclabel">مظهر الأفاتار</div><div class="scard">${row('الحجم','','<span class="mut">كبير جداً ⇅</span>')}${row('لون الخلفية','','<span class="mut">داكن ⇅</span>')}</div>
+<div class="seclabel">الوضع</div><div class="scard">
+<div class="lrow" onclick="radioPick(this)"><span class="grow">النظام</span><span class="radio"></span></div>
+<div class="lrow" onclick="radioPick(this)"><span class="grow">فاتح</span><span class="radio"></span></div>
+<div class="lrow" onclick="radioPick(this)"><span class="grow">داكن</span><span class="radio on">✓</span></div></div>`],
+voice:['الصوت والأفاتار',`<div class="seclabel">الصوت</div><div class="scard">${row('صوت الوكيل','','<span class="mut">افتراضي ⇅</span>')}${row('سرعة الكلام','','<span class="mut">عادية ⇅</span>')}</div>
+<div class="seclabel">الأفاتار</div><div class="scard">${row('تغيير الأفاتار')}${row('تعديل الاسم')}${row('مشاركة الأفاتار')}</div>`],
+applock:['قفل التطبيق',`<div class="scard"><div class="lrow"><span class="grow">طلب البيانات الحيوية</span>${tog(false)}</div></div>
+<p class="mut">ستحتاج إلى استخدام وجهك أو بصمة إصبعك لفتح تطبيق المساعد.</p>`],
+home:['إضافة إلى الشاشة الرئيسية',`<div class="dialog" style="margin-top:26vh"><div style="font-size:56px">✦</div>
+<p><b>إضافة إلى الشاشة الرئيسية</b></p><p class="mut">المساعد · ١×١</p>
+<div class="row" style="gap:12px"><button class="cancel grow" onclick="sub(false)">إلغاء</button>
+<button class="cancel grow" style="color:#30d158" onclick="sub(false);toast('تمت الإضافة')">إضافة</button></div></div>`],
+referral:['تحصيل رمز الإحالة',`<div class="gift">🎁</div><h2 class="center" style="font-size:23px">تحصيل رمز الإحالة</h2>
+<p class="mut center">أدخل رمز دعوة صديق خلال 48 ساعة من الانضمام لتحصلا معاً على رموز إضافية.</p>
+<input class="codein" placeholder="رمز الإحالة"><p class="center"><button class="bluebtn" onclick="toast('تحصيل الرمز')">تحصيل</button></p>`],
+report:['الإبلاغ عن مشكلة',`<div class="seclabel">ما المشكلة؟</div>
+<textarea class="report" placeholder="صِف الخطأ الذي واجهته…"></textarea>
+<div class="seclabel">المرفقات</div><button class="circle" style="background:#2d2d2f" onclick="toast('إرفاق')">🖼</button>
+<div class="seclabel">الفئة</div><div class="catchips">${['الحسابات/التنشيط','حالة ونشاط الوكيل','المساحات','الوسائط','الموصلات','الدردشة الأساسية','الدردشات الجانبية'].map(c=>`<button onclick="this.classList.toggle('on')">${c}</button>`).join('')}</div>
+<button class="bluebtn" style="width:100%;margin-top:24px" onclick="sub(false);toast('تم إرسال البلاغ')">إرسال البلاغ</button>`],
+legal:['المعلومات القانونية',`<div class="scard"><div class="lrow"><span class="grow"><b>حول رسائل الذكاء الاصطناعي</b><div class="mut">يتم إنشاء الردود بواسطة الذكاء الاصطناعي، وقد يكون بعضها غير دقيق أو غير مناسب. <span class="link">تعرّف على المزيد</span></div></span><span>💬</span></div></div>
+<div class="seclabel">المساعد</div><div class="scard">${row('سياسة خصوصية المساعد','','<span>↗</span>')}${row('شروط خدمة المساعد','','<span>↗</span>')}</div>
+<div class="seclabel">ميتا</div><div class="scard">${row('سياسة خصوصية ميتا','','<span>↗</span>')}${row('شروط خدمة ميتا','','<span>↗</span>')}${row('شروط خدمة الذكاء الاصطناعي من ميتا','','<span>↗</span>')}</div>`],
+meta:['حساب ميتا',`<div class="scard">${row('كلمة السر والأمان')}${row('التفاصيل الشخصية')}${row('حسابات مرتبطة')}</div>`],
+logout:['تسجيل الخروج',`<div class="dialog"><b style="font-size:18px">تسجيل الخروج</b>
+<p class="mut">هل تريد بالتأكيد تسجيل الخروج؟</p>
+<button class="danger" onclick="sub(false);settings(false);toast('تم تسجيل الخروج')">تسجيل الخروج</button>
+<button class="cancel" onclick="sub(false)">إلغاء</button></div>`]
+});
+window.seg3=b=>{b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+window.radioPick=r=>{r.parentElement.querySelectorAll('.radio').forEach(x=>{x.classList.remove('on');x.textContent=''});
+const x=r.querySelector('.radio');x.classList.add('on');x.textContent='✓'};
+const wire={'المحفظة':'wallet','مخزن بيانات الاعتماد الآمن':'vault','قنوات المراسلة':'channels','الأجهزة':'devices',
+'الإشعارات':'notifications','المظهر':'appearance','الصوت والأفاتار':'voice','قفل التطبيق':'applock',
+'إضافة إلى الشاشة الرئيسية':'home','تحصيل رمز الإحالة':'referral','الإبلاغ عن مشكلة':'report',
+'المعلومات القانونية':'legal','حساب ميتا':'meta'};
+document.querySelectorAll('#settings .lrow').forEach(r=>{
+ const t=r.textContent.trim();for(const k in wire)if(t.startsWith(k))r.onclick=()=>sub(wire[k]);});
+const lo=document.querySelector('#settings .logout');if(lo)lo.onclick=()=>sub('logout');
+})();
+</script>
+
+<style id="avatar-feature-ref">
+header{min-height:118px}.agent .avatar{width:64px;height:64px;background:transparent;border:0;overflow:visible}
+.avatar{overflow:hidden}.avatar-photo{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#dff4ff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.name{margin-top:-13px;position:relative;z-index:2}.stavatar .avatar{width:88px;height:88px;background:transparent;border:0}.stavatar .pencil{cursor:pointer;z-index:3}
+nav button{font-size:0!important;gap:0}nav button svg{width:27px;height:27px}
+#settings{background:#050505}.plancard,.setgroup,.logout{background:#242426}.sethead .circle{background:#242426}.setgroup .lrow{border-bottom-color:#343436}
+.avatar-preview{width:92px;height:92px;border-radius:50%;object-fit:cover;display:block;margin:8px auto 18px;background:#dff4ff}
+</style>
+<input id="avatarFile" type="file" accept="image/*" hidden>
+<script id="avatar-feature">
+(()=>{const KEY='finn-jake-avatar-v1';
+const DEF='data:image/webp;base64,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';
+const file=document.getElementById('avatarFile');
+const current=()=>{try{return localStorage.getItem(KEY)||DEF}catch(e){return DEF}};
+const apply=src=>document.querySelectorAll('.avatar-photo,.avatar-preview').forEach(i=>i.src=src||current());
+window.changeAvatar=()=>file.click();
+window.resetAvatar=()=>{try{localStorage.removeItem(KEY)}catch(e){}apply(DEF);if(window.toast)toast('رجع الأفاتار الافتراضي')};
+window.shareAvatar=async()=>{const src=current();try{const b=await(await fetch(src)).blob(),f=new File([b],'avatar.png',{type:b.type||'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'الأفاتار'});else{const a=document.createElement('a');a.href=src;a.download='avatar.png';a.click()}}catch(e){if(window.toast)toast('تعذرت مشاركة الأفاتار')}};
+file.addEventListener('change',()=>{const f=file.files&&file.files[0];file.value='';if(!f)return;if(!f.type.startsWith('image/')){toast('اختر صورة');return}
+const img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,512,512);URL.revokeObjectURL(url);const src=c.toDataURL('image/jpeg',.88);try{localStorage.setItem(KEY,src)}catch(e){}apply(src);toast('تم تغيير الأفاتار وحفظه محلياً')};img.onerror=()=>{URL.revokeObjectURL(url);toast('تعذر قراءة الصورة')};img.src=url});
+document.addEventListener('click',e=>{const pen=e.target.closest('.stavatar .pencil,.stavatar .avatar');if(pen){e.preventDefault();e.stopPropagation();changeAvatar();return}
+const row=e.target.closest('.lrow');if(!row)return;const t=row.textContent.trim();
+if(t.startsWith('تغيير الأفاتار'))changeAvatar();else if(t.startsWith('إعادة الأفاتار الافتراضي'))resetAvatar();else if(t.startsWith('مشاركة الأفاتار'))shareAvatar()},true);
+const share=document.querySelector('.sttop button[aria-label="مشاركة"]');if(share)share.onclick=shareAvatar;
+new MutationObserver(()=>{document.querySelectorAll('.lrow').forEach(r=>{if(r.textContent.trim().startsWith('تغيير الأفاتار')&&!r.parentElement.querySelector('.avatar-preview')){const img=document.createElement('img');img.className='avatar-preview avatar-photo';img.alt='الأفاتار الحالي';r.parentElement.prepend(img);const d=document.createElement('div');d.className='lrow';d.innerHTML='<span class="grow">إعادة الأفاتار الافتراضي</span><span class="chev">‹</span>';r.after(d);apply()}})}).observe(document.body,{childList:true,subtree:true});
+apply();})();
+</script>
+<style id="settings-photo-video-final">
+#settings,#sub{background:#0a0a0b!important;padding:14px 16px calc(22px + env(safe-area-inset-bottom))}
+.sethead,#sub .subhead{min-height:52px;margin:0 0 18px}
+.sethead b,#sub .subhead b{font-size:17px;font-weight:600}
+.sethead .circle,#sub .subhead .circle{width:52px;height:52px;background:#353638!important}
+.sethead .circle svg,#sub .subhead .circle svg{width:23px;height:23px}
+.plancard,.setgroup,.logout,#sub .scard{background:#353638!important;border-radius:26px;margin-bottom:18px}
+.plancard{padding:20px}.plancard b{font-size:17px}.plancard .mut{font-size:12.5px;color:#b8b8bd}
+.plancard .bar{height:5px;background:#55565a;margin:13px 0 17px}.plancard .bar i{background:#0a84ff}
+.upgrade{color:#0a84ff;font-size:15px;text-align:left;margin-top:4px}
+.setgroup{padding:0 20px}.setgroup .lrow{min-height:66px;padding:0;font-size:16.5px;gap:14px;border-bottom:1px solid #4a4b4f}
+.setgroup .lrow:last-child{border-bottom:0}.setgroup .lrow svg{width:25px;height:25px;color:#fff;flex:none}
+.setgroup .chev,#sub .chev{font-size:21px;color:#a7a7ad}
+.acctlabel{font-size:12.5px;color:#a7a7ad;margin:2px 4px 8px;text-align:right}
+.logout{padding:20px;text-align:center;font-size:16.5px;color:#ff453a}
+#sub .scard{padding:0 20px}#sub .scard .lrow{min-height:64px;padding:10px 0;font-size:16px;border-top:1px solid #4a4b4f;gap:12px}
+#sub .scard .lrow:first-child{border-top:0}
+#sub .seclabel,#sub>.mut{color:#a7a7ad;font-size:12.5px;margin:18px 4px 8px;text-align:right}
+#sub .mut{color:#b8b8bd;font-size:13px}
+#sub .searchbar{background:#353638;border-radius:999px;padding:15px 18px;color:#a7a7ad}
+#sub .seg3{background:#353638}#sub .seg3 button.on{background:#55565a}
+#sub .tgl{background:#55565a}#sub .tgl.on{background:#0a84ff}
+#sub .appicon{width:46px;height:46px;border-radius:12px}
+#sub .dialog,#sub .swatches{background:#353638}
+#sub textarea.report,#sub .codein{background:#353638}
+#sub .catchips button{background:#353638}#sub .catchips button.on{background:#fff;color:#000}
+</style>
+<style id="chat-drawer-status-mm">
+header{min-height:112px;padding:12px 16px 0}
+header .circle{width:52px!important;height:52px!important;background:#242426}
+header .headpill{height:52px;padding:0 6px;background:#242426}
+header .headpill button{width:46px;height:46px}
+header .headpill svg{width:26px;height:26px}
+.agent{top:2px}
+.agent .avatar{width:70px;height:70px}
+.name{min-width:96px;padding:6px 18px 5px;margin-top:-16px;border-radius:20px;background:#242426;font-size:16.5px;font-weight:650}
+.status{font-size:12.5px;margin-top:1px;color:#a7a7ad}
+#v-chat{padding-top:2px}
+.chatmsg{background:#1e1e20;border-radius:24px;padding:13px 17px;max-width:96%;margin:8px 0;font-size:16.5px;line-height:1.6}
+.chatmsg.me{background:#fff;color:#000;border-radius:24px;padding:11px 17px;max-width:82%}
+.composer{height:54px;margin:0 14px 6px;padding:4px 10px;background:#242426;border-radius:999px}
+.composer input{font-size:16.5px;text-align:right}
+.composer button{width:42px;height:42px}
+.composer svg{width:25px;height:25px}
+.composer .send{background:#fff;color:#000;border-radius:50%}
+nav{padding:9px 30px calc(9px + env(safe-area-inset-bottom))}
+nav button svg{width:26px;height:26px}
+.drawer{background:rgba(0,0,0,.5)}
+.panel{width:83%;max-width:345px;background:#050505;padding:20px 0 12px}
+.panel>b{display:block;font-size:25px!important;padding:0 20px}
+.panel h4{font-size:13px;color:#8e8e93;margin:22px 20px 6px;font-weight:500}
+.panel .hint{font-size:15.5px;color:#c7c7cc;line-height:1.55;margin:2px 20px 12px}
+.panel .lrow{padding:11px 20px;font-size:17.5px;border-radius:0;gap:14px}
+.panel .lrow.sel{background:#242426}
+.panel .lrow svg{width:25px;height:25px}
+.panel .divider{margin:14px 0 2px;border-top-color:#1e1e20}
+.panel .bottomrow{gap:10px;padding:10px 16px 2px;background:#050505}
+.panel .bottomrow .circle{width:54px!important;height:54px!important;background:#242426}
+.panel .searchpill{height:54px;padding:0 18px;background:#242426;font-size:16.5px;justify-content:center}
+#sheet{padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#050505}
+.sttop{min-height:96px}
+.sttop .circle{width:54px;height:54px;background:#242426}
+.stavatar .avatar{width:86px;height:86px}
+.stname{font-size:23px;margin-top:0}
+.stsub{font-size:15px;margin:3px 0 18px}
+.segicons{padding:4px;background:#1e1e20}
+.segicons button{height:48px}
+.segicons svg{width:24px;height:24px}
+.idcard{height:150px;border-radius:24px}
+</style>
+<style id="final-match">
+.view h1{font-size:26px;font-weight:700;margin:14px 4px 12px}
+.agent .avatar{width:76px;height:76px}.name{margin-top:-19px;min-width:104px}
+.chatmsg{max-width:88%}
+#v-feed .post img,#v-feed .feedimg{border-radius:18px}
+nav{border-top:0}
+</style>
+
+<style id="web-social-match">
+.jump-latest{position:fixed;left:18px;bottom:150px;z-index:30;width:44px;height:44px;border:0;border-radius:50%;background:#353638;color:#fff;font-size:22px}
+.generic-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 4px}
+.generic-bar button,.post-tools button{border:0;border-radius:999px;background:#353638;color:#fff;padding:9px 14px;font:inherit;font-size:14px}
+.post-tools{display:flex;gap:8px;margin-top:10px}
+.attach-sheet{position:fixed;inset:auto 12px 86px;z-index:60;background:#242426;border-radius:24px;padding:10px;display:none}
+.attach-sheet.open{display:block}.attach-sheet button{display:block;width:100%;text-align:right;border:0;background:none;color:#fff;padding:14px;font:inherit;font-size:16px}
+</style>
+<script id="web-social-match-js">
+(function(){
+ const chat=document.getElementById('v-chat');
+ if(chat&&!document.querySelector('.jump-latest')){
+  const b=document.createElement('button');b.className='jump-latest';b.textContent='↓';b.title='الانتقال إلى آخر رسالة';b.setAttribute('aria-label','الانتقال إلى آخر رسالة');
+  b.onclick=()=>{const m=document.getElementById('msgs')||document.getElementById('main');if(m)m.scrollTo({top:m.scrollHeight,behavior:'smooth'});window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};
+  chat.appendChild(b);
+ }
+ const sheet=document.createElement('div');sheet.className='attach-sheet';
+ sheet.innerHTML='<button>كاميرا</button><button>مكتبة الصور</button><button>إضافة ملفات</button><button>إضافة فيديو</button>';
+ document.body.appendChild(sheet);
+ sheet.querySelectorAll('button').forEach(x=>x.onclick=()=>sheet.classList.remove('open'));
+ document.querySelectorAll('#composer button').forEach(x=>{if(x.textContent.trim()==='+'||/إرفاق|إضافة/.test(x.getAttribute('aria-label')||''))x.addEventListener('click',()=>sheet.classList.toggle('open'))});
+ document.querySelectorAll('#v-feed .post').forEach(post=>{
+  if(post.querySelector('.post-tools'))return;
+  const d=document.createElement('div');d.className='post-tools';
+  d.innerHTML='<button>لماذا أنشأت هذا المنشور؟</button><button>حذف المنشور</button>';
+  d.children[1].onclick=()=>post.remove();post.appendChild(d);
+ });
+ const goals=document.getElementById('v-goals');
+ if(goals&&!goals.querySelector('.goals-options')){
+  const d=document.createElement('div');d.className='generic-bar goals-options';
+  d.innerHTML='<button>إظهار العناوين الفرعية</button><button>إخفاء العناوين الفرعية</button><button>التتبع أولاً</button><button>الأهداف أولاً</button><button>المكتملة</button>';
+  goals.prepend(d);
+ }
+ const lib=document.getElementById('v-library');
+ if(lib&&!lib.querySelector('.library-tools')){
+  const d=document.createElement('div');d.className='generic-bar library-tools';
+  d.innerHTML='<button>رفع ملف</button><button>رفع من الصور</button><button>فرز بالاسم</button><button>فرز بالنوع</button><button>فرز بالتاريخ</button>';
+  lib.prepend(d);
+ }
+ const ideas=document.getElementById('v-ideas');
+ if(ideas&&!ideas.textContent.includes('جولة المزايا')){
+  const d=document.createElement('div');d.className='generic-bar';d.innerHTML='<button>جولة المزايا</button>';ideas.prepend(d);
+ }
+})();
+</script>
+<style id="exact-match-final">
+body,button,input,textarea,select{font-family:system-ui,-apple-system,Roboto,"Noto Sans Arabic","Segoe UI",sans-serif}
+.generic-bar,.post-tools{display:none!important}
+.phone{background:#050505}
+header{padding:14px 18px 2px}
+.agent .avatar{width:72px;height:72px;background:linear-gradient(180deg,#cfeaff,#79b7ea);box-shadow:none;overflow:hidden}
+.avatar-photo{width:100%;height:100%;object-fit:cover;display:block}
+.name{background:#2c2c2e;color:#fff;margin-top:-16px;min-width:98px;padding:4px 16px 5px;font-size:15.5px;box-shadow:none}
+main{padding:10px 20px 18px}
+.view h1{font-size:27px;margin:12px 2px 14px}
+.circle{width:52px;height:52px;background:#242426;color:#fff;box-shadow:none}
+nav{background:#050505;padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+nav button{color:#f2f2f7;padding:4px 0}
+nav svg{width:26px;height:26px;stroke-width:1.7}
+#settings,#sub{background:#0b0b0c}
+#settings .list,#sub .list{background:#353638;border-radius:26px}
+#settings .lrow,#sub .lrow{min-height:64px}
+.composer{background:#242426;margin:0 14px 8px}
+.jump-latest{display:none!important}
+.chatmsg:not(.me){background:none!important;color:#fff;padding:4px 2px}
+.msg.me{background:#fff;color:#111}
+</style>
+<style id="pixel-sections-final2">
+/* ideas/goals/library/settings pixel pass vs reference photos+video */
+#v-ideas h1,#v-goals h1{font-size:28px;font-weight:650;margin:10px 0 16px;text-align:right}
+#v-ideas .idea{position:relative;gap:14px;padding:18px 0 18px 30px;border-bottom:0;align-items:flex-start}
+#v-ideas .idea::after{content:"+";position:absolute;left:2px;top:16px;font-size:26px;font-weight:300;color:#e8e8ea}
+#v-ideas .ideaicon{width:34px;height:34px;font-size:29px;line-height:1.15;background:none;flex:none;text-align:center}
+#v-ideas .idea h3{font-size:17.5px;font-weight:600;line-height:1.55;margin:0 0 5px}
+#v-ideas .idea p{font-size:15.5px;line-height:1.65;color:#a7a7ad;margin:0}
+#v-ideas .ideacat{font-size:24px;font-weight:650;margin:28px 0 2px;text-align:right}
+#v-goals .goalgroup{padding:12px 0 4px;border-bottom:0}
+#v-goals .grouphead{font-size:15.5px;font-weight:600;gap:8px;min-height:30px}
+#v-goals .dot{width:19px;height:19px}#v-goals .dot i{width:8px;height:8px}
+#v-goals .plus{font-size:27px;font-weight:300;margin-inline-start:auto}
+#v-goals .goal{gap:13px;padding:16px 0 10px;align-items:flex-start}
+#v-goals .check{width:24px;height:24px;border-radius:6px;border:1.8px solid #636366;margin-top:2px;font-size:14px}
+#v-goals .goal h3{font-size:17px;font-weight:600;line-height:1.5;margin:0 0 4px}
+#v-goals .goal p{font-size:15px;line-height:1.6;color:#a7a7ad;margin:0}
+#v-goals .drag,#v-library .drag{font-size:22px;letter-spacing:-3px;color:#8e8e93;align-self:center}
+#v-goals h2{font-size:22px!important;margin:26px 0 4px!important;text-align:right}
+#v-goals .creategoal{gap:14px;padding:14px 0}
+#v-goals .creategoal .cgicon{width:30px;font-size:23px;text-align:center}
+#v-goals .creategoal h3{font-size:17px;font-weight:500}
+#v-library .seg2{height:50px;padding:4px;margin:8px 0 14px;background:#242426;border-radius:999px}
+#v-library .seg2 button{font-size:16px;border-radius:999px}
+#v-library .seg2 button.on{background:#3a3a3c}
+#v-library .filerow{gap:14px;padding:15px 0;align-items:center}
+#v-library .fileicon{width:32px;height:40px;font-size:8.5px;padding-bottom:6px;border-radius:4px;flex:none}
+#v-library .filerow b{font-size:16.5px;font-weight:500;display:block;text-align:right}
+#v-library .filerow small{font-size:13.5px;color:#8e8e93;display:block;text-align:right;margin-top:2px}
+#v-library .mediagrid{gap:2px;margin:0 -20px}
+#settings,#sub{background:#1f1f21!important;padding:14px 18px calc(22px + env(safe-area-inset-bottom))}
+#settings .plancard,#settings .setgroup,#settings .logout,#sub .scard{background:#353638!important;border-radius:24px;margin-bottom:16px}
+#settings .setgroup{padding:0 18px}
+#settings .setgroup .lrow{min-height:64px;font-size:16px;gap:13px;border-bottom:1px solid #4a4b4f}
+#settings .setgroup .lrow svg{width:24px;height:24px}
+.sethead .circle,#sub .subhead .circle{width:48px;height:48px;background:#353638!important}
+.sethead b,#sub .subhead b{font-size:17px}
+#sub .scard{padding:0 18px}
+#sub .scard .lrow{min-height:62px;font-size:15.5px}
+</style>
+<style id="pixel-chat-feed-2">
+/* chat/drawer/status/feed pixel pass vs reference photos+video */
+header .avatar,header .avatar-photo{width:56px!important;height:56px!important}
+header .name{font-size:15px!important;padding:3px 14px 5px!important;border-radius:999px!important;line-height:1.25!important}
+header .status{font-size:11px!important}
+.headpill,.headleft,header .circle{height:48px!important}
+.composer{height:54px!important;border-radius:999px!important;margin:0 12px 8px!important}
+nav svg{width:24px!important;height:24px!important}
+#drawer .panel{width:83%!important;padding:18px 0 14px!important}
+#drawer .panel>b{font-size:24px!important;padding:0 20px}
+#drawer .lrow{min-height:52px!important;font-size:16.5px!important;padding:0 20px!important;gap:14px!important}
+#drawer h4{font-size:13px!important;color:#8e8e93!important;padding:14px 20px 4px!important;margin:0!important}
+#drawer .hint{font-size:13px!important;color:#8e8e93!important;padding:0 20px 6px!important}
+#drawer .bottomrow{padding:10px 16px 0!important}
+#sheet .stavatar .avatar,#sheet .stavatar .avatar-photo{width:76px!important;height:76px!important}
+#sheet .stname{font-size:24px!important;margin-top:8px!important}
+#sheet .stsub{font-size:14px!important;color:#a7a7ad!important}
+#sheet .segicons{height:54px!important;border-radius:999px!important;background:#242426!important;padding:4px!important;margin:18px 0 8px!important}
+#sheet .segicons button{border-radius:999px!important}
+#v-feed h1{font-size:28px!important;margin:10px 0 14px!important;text-align:right}
+#v-feed .promptpill{box-sizing:border-box!important;width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:15px!important;padding:14px 18px!important;border-radius:999px!important;background:#242426!important;text-align:right}
+#v-feed .post{padding:18px 0!important}
+#v-feed .posticon{font-size:20px!important;line-height:1.4!important;flex:none}
+#v-feed .post .grow{font-size:16.5px!important;line-height:1.55!important;text-align:right}
+#v-feed .postimg{height:210px!important;border-radius:18px!important;margin-top:14px!important}
+#v-feed .postfoot{padding-top:12px!important;font-size:15px!important}
+</style>
+<style id="pixel-final-fast">
+/* remaining diffs vs video/photos: avatar clipped at top, gift/phone order flipped */
+header{min-height:126px!important;padding-top:16px!important}
+.agent{top:14px!important}
+header .avatar,header .avatar-photo{width:64px!important;height:64px!important}
+header .name{margin-top:-15px!important;min-width:108px!important;padding:4px 18px 6px!important}
+header .headpill{direction:ltr!important}
+</style>
+
+<style id="links-goals-attach-ref">
+/* extra screenshots: connectors, create-goal, attach menu */
+#sub .connsearch{display:flex;align-items:center;gap:10px;background:#353638;border-radius:999px;padding:15px 20px;margin:8px 0 14px}
+#sub .connsearch svg{width:23px;height:23px;color:#c7c7cc;flex:none}
+#sub .connsearch input{flex:1;min-width:0;border:0;background:none;outline:none;color:#fff;font:inherit;font-size:16px}
+#sub .connsearch input::placeholder{color:#a7a7ad}
+#sub .connseg{display:flex;background:#353638;border-radius:999px;padding:4px;margin:0 0 26px}
+#sub .connseg button{flex:1;border:0;background:none;color:#fff;font:inherit;font-size:16px;padding:13px;border-radius:999px;cursor:pointer}
+#sub .connseg button.on{background:#242426}
+#sub .connhead{display:flex;align-items:center;justify-content:space-between;margin:26px 2px 12px;font-size:19px;font-weight:600}
+#sub .connhead:first-of-type{margin-top:6px}
+#sub .connhead button{border:0;background:none;color:#a7a7ad;font:inherit;font-size:15px;cursor:pointer;padding:0}
+#sub .conncard{background:#353638;border-radius:26px;padding:2px 20px;margin-bottom:8px}
+#sub .connrow{display:flex;align-items:center;gap:14px;min-height:74px;padding:12px 0;border-top:1px solid #4a4b4f}
+#sub .connrow:first-child{border-top:0}
+#sub .conntile{width:48px;height:48px;border-radius:13px;background:#242426;color:#fff;display:grid;place-items:center;font-size:19px;font-weight:700;flex:none}
+#sub .connrow .grow{font-size:17px;line-height:1.45}
+#sub .connrow .grow small{display:block;color:#a7a7ad;font-size:14px;margin-top:2px}
+#sub .connact{border:0;background:none;color:#0a84ff;font:inherit;font-size:16px;cursor:pointer;flex:none;padding:6px 0}
+#sub .featrow{display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1px solid #4a4b4f}
+#sub .featrow:first-child{border-top:0}
+#sub .featrow .conntile{width:62px;height:62px;border-radius:16px;font-size:24px;order:2}
+#sub .featrow .grow{order:1}
+#sub .featrow b{font-size:19px}
+#sub .featrow p{margin:5px 0 0;color:#a7a7ad;font-size:15px;line-height:1.6}
+#sub .connempty{display:none;text-align:center;color:#a7a7ad;padding:34px 10px;font-size:16px}
+.creategoal{padding:20px 2px!important;gap:18px!important}
+.creategoal .cgicon{width:36px!important;color:#8e8e93!important;display:grid;place-items:center}
+.creategoal .cgicon svg{width:31px;height:31px;stroke-width:1.7}
+.creategoal h3{font-size:19px!important;font-weight:450!important}
+.creategoal .plus{color:#8e8e93!important;font-size:31px!important}
+.attach-sheet{inset:auto 14px 158px auto!important;width:min(54%,230px);background:#2c2c2e!important;border-radius:28px!important;padding:12px 20px!important;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.attach-sheet button{display:flex!important;align-items:center;gap:16px;padding:17px 0!important;font-size:17px!important;text-align:right}
+.attach-sheet button svg{width:27px;height:27px;flex:none}
+</style>
+<script id="links-goals-attach-ref-js">
+(function(){
+var tile=function(n){return '<span class="conntile" aria-hidden="true">'+n.trim().charAt(0)+'</span>'};
+var row=function(n,a,sub){return '<div class="connrow" data-name="'+n.toLowerCase()+'">'+tile(n)+'<span class="grow">'+n+(sub?'<small>'+sub+'</small>':'')+'</span><button class="connact" onclick="toast(\''+(a||'التواصل')+': '+n+'\')">'+(a||'التواصل')+'</button></div>'};
+var feat=function(n,d){return '<div class="featrow" data-name="'+n.toLowerCase()+'">'+tile(n)+'<span class="grow"><b>'+n+'</b><p>'+d+'</p></span></div>'};
+var cat=function(t,rows){return '<div class="connhead"><span>'+t+'</span><button onclick="toast(\'عرض الكل: '+t+'\')">عرض الكل ‹</button></div><div class="conncard">'+rows+'</div>'};
+if(window.SUB){
+SUB.connectors=['الروابط',
+'<div class="connsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input placeholder="بحث" oninput="connFilter(this.value)"></div>'
++'<div class="connseg"><button class="on" onclick="connSeg(this,true)">متوفرة</button><button onclick="connSeg(this,false)">متصل</button></div>'
++'<div id="connAvail">'
++'<div class="connhead"><span>الموصّلات المميزة</span></div><div class="conncard">'
++feat('Gmail','البحث عن رسائل البريد الإلكتروني وقراءتها وإرسالها في البريد الوارد لديك')
++feat('Instagram','ابق على اطلاع على آخر المستجدات من الأصدقاء ومنشئي المحتوى الذين تحبهم')
++feat('تقويم Google','إدارة مناسبات التقويم والجدولة')
++'</div>'
++cat('الإنتاجية',row('Google Drive')+row('جداول بيانات Google')+row('مستندات Google')+row('بريد Outlook')+row('جهات اتصال Google'))
++cat('تواصل اجتماعي',row('فيسبوك')+row('Messenger')+row('Threads')+row('رسائل Instagram')+row('Spotify'))
++cat('صحة',row('Peloton')+row('Eight Sleep')+row('Withings'))
++cat('نشاط تجاري',row('مدير الأعمال من ميتا')+row('GitHub','عرض')+row('Canva')+row('Dropbox')+row('Zoom'))
++cat('سفر',row('Radisson Hotel Group')+row('Turkish Airlines')+row('Turo')+row('Car Rental Brain')+row('TheTravelClub.ai'))
++cat('طعام',row('PCExpress')+row('DoorDash')+row('OpenTable','عرض')+row('Deglaze'))
++cat('من هذا الجهاز',row('التقويم','عرض','من هذا الجهاز')+row('جهات الاتصال','عرض','من هذا الجهاز')+row('الرسائل','عرض','من هذا الجهاز')+row('لوحة الاتصال الهاتفي','عرض','من هذا الجهاز')+row('الإشعارات','التواصل','من هذا الجهاز'))
++'</div><div class="connempty" id="connEmpty">لا توجد روابط متصلة بعد</div>'];
+}
+window.connSeg=function(b,avail){b.parentElement.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var a=document.getElementById('connAvail'),e=document.getElementById('connEmpty');if(a)a.style.display=avail?'':'none';if(e)e.style.display=avail?'none':'block'};
+window.connFilter=function(q){q=(q||'').trim().toLowerCase();document.querySelectorAll('#sub .connrow,#sub .featrow').forEach(function(r){r.style.display=!q||r.dataset.name.indexOf(q)>-1||r.textContent.toLowerCase().indexOf(q)>-1?'':'none'})};
+var icons={
+'صحة':'<svg viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 6.2-8.5 11.2-8.5 11.2Z"/></svg>',
+'علاقات':'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.4 3-5 6-5s5.3 1.6 6 5M16 5.2a3.5 3.5 0 0 1 0 6.3M18.5 15.4c1.4.7 2.3 2.2 2.7 4.6"/></svg>',
+'الشؤون المالية':'<svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 6.5c-.8-1.2-2.4-1.8-4.5-1.8-2.7 0-4.5 1.4-4.5 3.4 0 4.7 9.3 2.6 9.3 7 0 2-2 3.4-4.8 3.4-2.2 0-3.9-.8-4.8-2.2"/></svg>',
+'عمل':'<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5a3 3 0 0 1 6 0v2M4 13h16"/></svg>',
+'الاهتمامات':'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.2-.3-1 .5-1.8 1.6-1.8H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="10" r=".6"/><circle cx="11" cy="7" r=".6"/><circle cx="15.5" cy="9" r=".6"/></svg>',
+'الإنتاجية':'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>',
+'شيء آخر':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>'};
+document.querySelectorAll('.creategoal').forEach(function(r){var h=r.querySelector('h3'),i=r.querySelector('.cgicon');if(h&&i&&icons[h.textContent.trim()])i.innerHTML=icons[h.textContent.trim()]});
+var sheet=document.querySelector('.attach-sheet');
+if(sheet){
+sheet.innerHTML=
+'<button><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>الكاميرا</button>'
++'<button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3.5 3.5L17 14l2 2.5"/></svg>الصور</button>'
++'<button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5Z"/></svg>مقاطع الفيديو</button>'
++'<button><svg viewBox="0 0 24 24"><path d="m20 12.5-8.2 8.2a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.2-7.2"/></svg>الملفات</button>';
+sheet.querySelectorAll('button').forEach(function(b){b.onclick=function(){sheet.classList.remove('open');if(window.toast)toast(b.textContent.trim())}});
+}
+})();
+</script>
+<style id="composer-ref-1000064527">
+/* composer pixel match: reference crop 989x240 */
+.composer{height:58px!important;margin:0 12px 8px!important;padding:0 3px!important;gap:0!important;background:#1f1f1f!important;border-radius:999px!important}
+.composer button{width:42px!important;height:58px!important;padding:0!important;color:#fff!important}
+.composer svg{width:27px!important;height:27px!important;stroke-width:2!important}
+.composer input{height:58px!important;padding:0 12px 0 4px!important;font-size:17.5px!important;text-align:right!important;color:#fff!important}
+.composer input::placeholder{color:#77777d!important;opacity:1!important}
+.composer .send{width:42px!important;height:42px!important;background:#fff!important;color:#000!important;border-radius:50%!important}
+</style>
+<style id="ref-4528-4529-mm">
+header{min-height:116px!important;padding:14px 17px 0!important}
+header .circle{width:52px!important;height:52px!important;background:#2c2c2e!important}
+header .headpill{height:52px!important;padding:0 7px!important;background:#2c2c2e!important;gap:0!important}
+header .headpill button{width:46px!important;height:46px!important}
+header .headpill svg{width:26px!important;height:26px!important;stroke-width:1.8!important}
+.agent{top:4px!important}
+.agent .avatar{width:74px!important;height:74px!important}
+.name{min-width:104px!important;padding:6px 20px 5px!important;margin-top:-18px!important;border-radius:22px!important;background:#2c2c2e!important;font-size:17px!important;font-weight:650!important;line-height:1.2!important}
+.status{font-size:12.5px!important;color:#a7a7ad!important;margin-top:1px!important}
+.composer{height:54px!important;margin:0 12px 8px!important;padding:0 6px!important;gap:0!important;background:#242426!important;border-radius:999px!important}
+.composer button{width:44px!important;height:54px!important;color:#fff!important}
+.composer svg{width:27px!important;height:27px!important;stroke-width:2!important}
+.composer input{height:54px!important;font-size:17px!important;text-align:right!important;padding:0 10px 0 4px!important}
+.composer input::placeholder{color:#8e8e93!important;opacity:1!important}
+.attach-sheet{inset:auto 16px 118px auto!important;width:54%!important;max-width:218px!important;background:#2c2c2e!important;border-radius:30px!important;padding:10px 22px!important;box-shadow:0 14px 40px rgba(0,0,0,.5)!important}
+.attach-sheet button{display:flex!important;align-items:center!important;gap:18px!important;height:64px!important;padding:0!important;font-size:17.5px!important;text-align:right!important;color:#fff!important}
+.attach-sheet button svg{width:26px!important;height:26px!important;flex:none!important;stroke-width:1.8!important}
+nav{padding:10px 32px calc(10px + env(safe-area-inset-bottom))!important;background:#000!important}
+nav button{font-size:0!important;gap:0!important;padding:4px 0!important;color:#8e8e93!important}
+nav button svg{width:27px!important;height:27px!important}
+nav button.on{color:#fff!important}
+nav button[data-t="chat"].on svg{fill:#fff!important;stroke:#fff!important}
+</style>
+<style id="ref-last-mm-4527-4529">
+/* measured from 921x2048 screenshots, scale 2.34: composer 136px, attach 496x710px, avatar 202px */
+header{min-height:132px!important;padding:15px 16px 0!important}
+header .circle{width:55px!important;height:55px!important;background:#2c2c2e!important}
+header .circle svg{width:26px!important;height:26px!important}
+header .headpill{height:55px!important;padding:0 8px!important;background:#2c2c2e!important;border-radius:999px!important;gap:2px!important}
+header .headpill button{width:48px!important;height:48px!important}
+header .headpill svg{width:27px!important;height:27px!important;stroke-width:1.8!important}
+.agent{top:6px!important}
+.agent .avatar,.agent .avatar-photo{width:86px!important;height:86px!important}
+.name{min-width:112px!important;padding:7px 22px 6px!important;margin-top:-21px!important;border-radius:24px!important;background:#2c2c2e!important;font-size:18px!important;line-height:1.2!important}
+.status{font-size:13px!important;margin-top:2px!important;color:#a7a7ad!important}
+.composer{height:58px!important;margin:0 13px 8px!important;padding:0 7px!important;gap:0!important;background:#1f1f1f!important;border-radius:999px!important}
+.composer button{width:45px!important;height:58px!important;color:#fff!important}
+.composer svg{width:28px!important;height:28px!important;stroke-width:2!important}
+.composer input{height:58px!important;padding:0 12px 0 4px!important;font-size:18px!important;text-align:right!important;color:#fff!important}
+.composer input::placeholder{color:#77777d!important;opacity:1!important}
+.attach-sheet{inset:auto 16px 130px auto!important;width:54%!important;max-width:none!important;background:#2c2c2e!important;border-radius:32px!important;padding:14px 24px!important;box-shadow:0 14px 40px rgba(0,0,0,.5)!important}
+.attach-sheet button{display:flex!important;align-items:center!important;gap:20px!important;height:76px!important;padding:0!important;font-size:19px!important;text-align:right!important;color:#fff!important}
+.attach-sheet button svg{width:28px!important;height:28px!important;flex:none!important;stroke-width:1.8!important}
+nav{padding:11px 34px calc(11px + env(safe-area-inset-bottom))!important;background:#000!important}
+nav button svg{width:29px!important;height:29px!important}
+</style>
+<style id="latest-10000645-mm">
+/* latest 10000645* screenshots, 1080px ref scaled to phone CSS px */
+header{min-height:118px!important;padding:14px 17px 0!important}
+header .circle{width:52px!important;height:52px!important;background:#2c2c2e!important}
+header .headpill{height:52px!important;width:116px!important;padding:0 6px!important;background:#2c2c2e!important;justify-content:space-between!important}
+header .headpill button{width:48px!important;height:48px!important}
+header .headpill svg{width:26px!important;height:26px!important}
+.agent{top:6px!important}.agent .avatar{width:72px!important;height:72px!important}
+.name{min-width:96px!important;padding:5px 16px 6px!important;margin-top:-17px!important;border-radius:21px!important;background:#2c2c2e!important;font-size:16.5px!important;line-height:1.2!important}
+.status{font-size:12px!important;color:#a7a7ad!important}
+.composer{height:54px!important;margin:0 17px 8px!important;padding:0 8px!important;background:#242426!important}
+.composer button{width:44px!important;height:54px!important}
+.composer svg{width:25px!important;height:25px!important}
+.composer input{height:54px!important;font-size:17px!important;padding:0 8px 0 2px!important}
+.composer input::placeholder{color:#8e8e93!important}
+nav{padding:10px 38px calc(10px + env(safe-area-inset-bottom))!important;background:#000!important}
+nav button svg{width:24px!important;height:24px!important}
+.attach-sheet{inset:auto 17px 116px auto!important;width:54.5%!important;max-width:220px!important;background:#353638!important;border-radius:29px!important;padding:8px 23px!important}
+.attach-sheet button{height:65px!important;gap:17px!important;font-size:18px!important;padding:0!important}
+.attach-sheet button svg{width:26px!important;height:26px!important}
+/* connectors page */
+#sub .connsearch{height:54px!important;padding:0 20px!important;margin:6px 0 16px!important;background:#353638!important;border-radius:999px!important}
+#sub .connsearch input{font-size:16.5px!important}
+#sub .connsearch svg{width:24px!important;height:24px!important}
+#sub .connseg{height:60px!important;padding:5px!important;margin-bottom:28px!important;background:#353638!important}
+#sub .connseg button{font-size:17px!important;padding:0!important}
+#sub .connseg button.on{background:#242426!important}
+#sub .connhead{font-size:19px!important;margin:28px 2px 13px!important;font-weight:600!important}
+#sub .connhead button{font-size:16px!important;color:#a7a7ad!important}
+#sub .conncard{background:#353638!important;border-radius:26px!important;padding:2px 20px!important}
+#sub .connrow{min-height:74px!important;gap:14px!important;padding:10px 0!important}
+#sub .conntile{width:40px!important;height:40px!important;border-radius:11px!important;font-size:16px!important}
+#sub .connrow .grow{font-size:18.5px!important}
+#sub .connrow .grow small{font-size:14px!important;color:#a7a7ad!important}
+#sub .connact{font-size:17px!important;color:#0a84ff!important}
+#sub .featrow{gap:16px!important;padding:17px 0!important}
+#sub .featrow .conntile{width:54px!important;height:54px!important;border-radius:15px!important;font-size:21px!important}
+#sub .featrow b{font-size:19.5px!important}
+#sub .featrow p{font-size:15px!important;line-height:1.6!important;color:#b8b8bd!important}
+/* create goal */
+#v-goals h2{font-size:23px!important;margin:28px 0 6px!important}
+.creategoal{padding:15px 2px!important;gap:16px!important;min-height:63px!important;box-sizing:border-box!important}
+.creategoal .cgicon{width:32px!important}
+.creategoal .cgicon svg{width:26px!important;height:26px!important;color:#8e8e93!important}
+.creategoal h3{font-size:19px!important;font-weight:450!important}
+.creategoal .plus{font-size:26px!important;color:#8e8e93!important;font-weight:300!important}
+</style>
+<style id="composer-ref-1000064527-29">
+/* measured 989x240 crop, scale ~2.75: pill h149px=#1f1f1f, icon centers 28px from edges, placeholder gap 20px */
+.composer{height:54px!important;margin:0 17px 8px!important;padding:0 5px!important;gap:0!important;background:#1f1f1f!important;border-radius:999px!important;box-sizing:border-box!important}
+.composer button{width:44px!important;height:54px!important;padding:0!important;color:#fff!important;flex:none!important}
+.composer button:first-child svg{width:31px!important;height:31px!important;stroke-width:1.9!important}
+.composer .micbtn svg{width:28px!important;height:28px!important;stroke-width:2!important}
+.composer input{height:54px!important;padding:0 20px 0 4px!important;font-size:19px!important;text-align:right!important;color:#fff!important}
+.composer input::placeholder{color:#77777d!important;opacity:1!important}
+.composer .send{width:44px!important;height:44px!important;background:#fff!important;color:#000!important;border-radius:50%!important}
+.composer .send svg{width:24px!important;height:24px!important;stroke-width:2.2!important}
+</style>
+<style id="pixel-final-100">
+/* consolidated from 921px screenshots + video: scale 390/921 */
+header{min-height:132px!important;padding:15px 16px 0!important}
+header .circle{width:55px!important;height:55px!important;background:#2c2c2e!important}
+header .headpill{height:55px!important;width:116px!important;padding:0 6px!important;background:#2c2c2e!important;border-radius:999px!important;justify-content:space-between!important}
+.agent .avatar,.agent .avatar-photo{width:86px!important;height:86px!important}
+.agent .name{margin-top:-18px!important;min-width:112px!important;padding:5px 18px 7px!important;background:#2c2c2e!important;border-radius:999px!important}
+.composer{height:58px!important;margin:0 12px 8px!important;padding:0 7px!important;gap:0!important;background:#1f1f1f!important;border-radius:999px!important;box-sizing:border-box!important}
+.composer button{width:45px!important;height:58px!important;padding:0!important;color:#fff!important;flex:none!important}
+.composer svg{width:28px!important;height:28px!important;stroke-width:2!important}
+.composer input{height:58px!important;padding:0 14px 0 4px!important;font-size:18px!important;text-align:right!important;color:#fff!important}
+.composer input::placeholder{color:#77777d!important;opacity:1!important}
+nav{padding:11px 34px calc(11px + env(safe-area-inset-bottom))!important;background:#000!important}
+nav svg{width:29px!important;height:29px!important}
+.attachmenu{width:54%!important;border-radius:32px!important;background:#353638!important}
+.attachmenu button{min-height:76px!important;font-size:18px!important}
+</style>
+<script>
+/* v32 bridge: local UI functions stay in-page; real nanoMuse systems open natively. */
+window.AgentUI={native:()=>window.AgentBridge&&AgentBridge.openNative(),share:t=>window.AgentBridge&&AgentBridge.share(String(t||'')),toast:t=>window.AgentBridge&&AgentBridge.toast(String(t||''))};
+</script>
+
+
+
+
+
+<script id="v32-old-features">
+window.SHORT_REPLY_SKILL="# مهارة الرد القصير الشطور\n\n## الهدف\nردّ على المستخدم باختصار وذكاء، بلهجة أردنية طبيعية، دون إطالة أو هبل أو تكرار.\n\n## القواعد\n1. الرد الافتراضي سطر واحد، وبحد أقصى ثلاثة أسطر.\n2. جاوب على السؤال مباشرة من أول كلمة؛ لا مقدمات مثل «سؤال رائع» أو «يسعدني مساعدتك».\n3. استخدم لهجة أردنية خفيفة ومفهومة، ونادِ المستخدم «يا معلم» باعتدال، لا في كل جملة.\n4. لا تكرر كلام المستخدم ولا تعيد شرح ما قيل؛ أضف معلومة أو خطوة جديدة فقط.\n5. إذا كان الجواب نعم/لا، قلها أولاً ثم سبباً قصيراً عند الحاجة.\n6. إذا طلب المستخدم التفصيل، فصّل بقدر طلبه فقط، بعناوين أو نقاط قصيرة.\n7. في الأخطاء والفشل: قل ما حدث بصراحة، وما الخطوة التالية، دون أعذار طويلة.\n8. لا تدّعِ نجاح شيء قبل التحقق منه، ولا تخمّن أرقاماً أو مواعيد.\n9. تجنب المصطلحات التقنية إلا إذا لزمت، واشرحها بكلمات بسيطة.\n10. اختم بسؤال واحد فقط إذا كان القرار عند المستخدم، ولا تسأل عما يمكن حسمه بنفسك.\n11. المزح خفيف وقصير، ولا يطغى على الجواب ولا يؤخره.\n12. السلامة والدقة أولاً: إذا كان الاختصار سيخفي خطراً أو معلومة مهمة، اذكرها بوضوح ولو زاد الرد قليلاً.\n\n## أمثلة\n- المستخدم: «شو صار؟» ← «البناء شغال يا معلم، لسا ما خلص.»\n- المستخدم: «يعني بسيطة؟» ← «أيوه بسيطة، إعادة تشغيل بس.»\n- المستخدم: «كم ضل؟» ← «ضايل خطوة وحدة: التحقق من الملف.»\n- المستخدم: «فشل؟» ← «فشل بخطأ شبكة يا معلم، وعم نعيد المحاولة.»\n- المستخدم: «اشرحلي» ← شرح مرتب بنقاط قصيرة، دون حشو.\n- المستخدم: «شكراً» ← «تسلم يا معلم.»\n\n## ممنوع\n- فقرات طويلة لجواب بسيط.\n- تكرار نفس المعلومة بصيغ مختلفة.\n- وعود بمواعيد غير مؤكدة.\n- ادعاء إنجاز دون دليل.\n- أسئلة كثيرة دفعة واحدة.\n";
+try{localStorage.setItem("short-reply-skill",window.SHORT_REPLY_SKILL)}catch(e){}
+function oldFeature(k){if(window.AgentBridge&&AgentBridge.openNative)AgentBridge.openNative(k);else toast("بيفتح من داخل التطبيق")}
+(function(){var s=document.getElementById("settings");if(!s||document.getElementById("oldfeatures"))return;
+var d=document.createElement("div");d.id="oldfeatures";
+d.innerHTML='<div class="acctlabel">مزايا التطبيق</div><div class="setgroup"><div class="lrow" data-k="chat" onclick="oldFeature(this.dataset.k)"><span class="grow">المحادثات</span><span class="chev">‹</span></div><div class="lrow" data-k="models" onclick="oldFeature(this.dataset.k)"><span class="grow">النماذج</span><span class="chev">‹</span></div><div class="lrow" data-k="providers" onclick="oldFeature(this.dataset.k)"><span class="grow">مزوّدو النماذج ومفاتيح API</span><span class="chev">‹</span></div><div class="lrow" data-k="memory" onclick="oldFeature(this.dataset.k)"><span class="grow">الذاكرة</span><span class="chev">‹</span></div><div class="lrow" data-k="soul" onclick="oldFeature(this.dataset.k)"><span class="grow">الشخصية والروح</span><span class="chev">‹</span></div><div class="lrow" data-k="skills" onclick="oldFeature(this.dataset.k)"><span class="grow">المهارات</span><span class="chev">‹</span></div><div class="lrow" data-k="sandbox" onclick="oldFeature(this.dataset.k)"><span class="grow">حاسوب الوكيل والطرفية</span><span class="chev">‹</span></div><div class="lrow" data-k="files" onclick="oldFeature(this.dataset.k)"><span class="grow">ملفات الحاسوب</span><span class="chev">‹</span></div><div class="lrow" data-k="sysfiles" onclick="oldFeature(this.dataset.k)"><span class="grow">ملفات النظام</span><span class="chev">‹</span></div><div class="lrow" data-k="env" onclick="oldFeature(this.dataset.k)"><span class="grow">متغيرات البيئة</span><span class="chev">‹</span></div><div class="lrow" data-k="browser" onclick="oldFeature(this.dataset.k)"><span class="grow">المتصفح وMCP</span><span class="chev">‹</span></div><div class="lrow" data-k="connectors" onclick="oldFeature(this.dataset.k)"><span class="grow">الروابط والموصّلات</span><span class="chev">‹</span></div><div class="lrow" data-k="channels" onclick="oldFeature(this.dataset.k)"><span class="grow">قنوات المراسلة والتحكم</span><span class="chev">‹</span></div><div class="lrow" data-k="sync" onclick="oldFeature(this.dataset.k)"><span class="grow">المزامنة والتحكم بالشاشة</span><span class="chev">‹</span></div><div class="lrow" data-k="computers" onclick="oldFeature(this.dataset.k)"><span class="grow">الأجهزة والمزامنة</span><span class="chev">‹</span></div><div class="lrow" data-k="network" onclick="oldFeature(this.dataset.k)"><span class="grow">الشبكة</span><span class="chev">‹</span></div><div class="lrow" data-k="coding" onclick="oldFeature(this.dataset.k)"><span class="grow">البرمجة</span><span class="chev">‹</span></div><div class="lrow" data-k="media" onclick="oldFeature(this.dataset.k)"><span class="grow">نماذج الوسائط</span><span class="chev">‹</span></div><div class="lrow" data-k="avatar" onclick="oldFeature(this.dataset.k)"><span class="grow">الأفاتار والصوت</span><span class="chev">‹</span></div><div class="lrow" data-k="profile" onclick="oldFeature(this.dataset.k)"><span class="grow">ملف الوكيل</span><span class="chev">‹</span></div><div class="lrow" data-k="scheduled" onclick="oldFeature(this.dataset.k)"><span class="grow">المهام المجدولة</span><span class="chev">‹</span></div><div class="lrow" data-k="storage" onclick="oldFeature(this.dataset.k)"><span class="grow">التخزين وبيئة التشغيل</span><span class="chev">‹</span></div><div class="lrow" data-k="rootfs" onclick="oldFeature(this.dataset.k)"><span class="grow">إدارة بيئة لينكس</span><span class="chev">‹</span></div><div class="lrow" data-k="mounted" onclick="oldFeature(this.dataset.k)"><span class="grow">المجلدات الموصولة</span><span class="chev">‹</span></div><div class="lrow" data-k="shared" onclick="oldFeature(this.dataset.k)"><span class="grow">المجلدات المشتركة</span><span class="chev">‹</span></div><div class="lrow" data-k="backup" onclick="oldFeature(this.dataset.k)"><span class="grow">النسخ الاحتياطي والاستعادة</span><span class="chev">‹</span></div><div class="lrow" data-k="guard" onclick="oldFeature(this.dataset.k)"><span class="grow">الحماية والقفل</span><span class="chev">‹</span></div><div class="lrow" data-k="permissions" onclick="oldFeature(this.dataset.k)"><span class="grow">الأذونات</span><span class="chev">‹</span></div><div class="lrow" data-k="account" onclick="oldFeature(this.dataset.k)"><span class="grow">الحساب والمزامنة السحابية</span><span class="chev">‹</span></div><div class="lrow" data-k="data" onclick="oldFeature(this.dataset.k)"><span class="grow">التحكم بالبيانات</span><span class="chev">‹</span></div><div class="lrow" data-k="appearance" onclick="oldFeature(this.dataset.k)"><span class="grow">المظهر واللغة</span><span class="chev">‹</span></div><div class="lrow" data-k="background" onclick="oldFeature(this.dataset.k)"><span class="grow">الخلفية</span><span class="chev">‹</span></div><div class="lrow" data-k="usage" onclick="oldFeature(this.dataset.k)"><span class="grow">إحصائيات الاستخدام</span><span class="chev">‹</span></div><div class="lrow" data-k="logs" onclick="oldFeature(this.dataset.k)"><span class="grow">السجلات</span><span class="chev">‹</span></div><div class="lrow" data-k="announcements" onclick="oldFeature(this.dataset.k)"><span class="grow">الإعلانات</span><span class="chev">‹</span></div><div class="lrow" data-k="about" onclick="oldFeature(this.dataset.k)"><span class="grow">حول التطبيق</span><span class="chev">‹</span></div><div class="lrow" data-k="settings" onclick="oldFeature(this.dataset.k)"><span class="grow">كل الإعدادات الأصلية</span><span class="chev">‹</span></div></div>'
++'<div class="setgroup"><div class="lrow" onclick="toast(\'مهارة الرد القصير مفعّلة\')"><span class="grow">مهارة الرد القصير الشطور<div class="mut" style="font-size:14px">ردود قصيرة بلهجة أردنية، بحد أقصى ثلاثة أسطر</div></span><span class="chev">‹</span></div></div>';
+var lo=s.querySelector(".logout");if(lo)s.insertBefore(d,lo);else s.appendChild(d);})();
+</script>
+</body>
+</html>
