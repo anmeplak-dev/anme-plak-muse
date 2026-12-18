@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
         });
         root.addView(apiBtn);
 
-        say("Agent Computer - Stage 6 (v17): brain + computer + Git + API connector");
+        say("Agent Computer - Stage 6 (v18): brain + computer + Git + API connector used by brain");
         refreshStatus();
     }
 
@@ -368,6 +368,7 @@ public class MainActivity extends Activity {
             + "{\"action\":\"run\",\"command\":\"...\",\"why\":\"سبب بالعربية\"} أو "
             + "{\"action\":\"search\",\"query\":\"...\",\"why\":\"...\"} أو "
             + "{\"action\":\"install\",\"repo\":\"owner/repo\",\"why\":\"...\"} أو "
+            + "{\"action\":\"api\",\"path\":\"/اختياري\",\"why\":\"...\"} لاستعمال موصل API المحفوظ أو "
             + "{\"action\":\"answer\",\"text\":\"إجابة نهائية بالعربية\"} . "
             + "نفّذ خطوة واحدة ثم انتظر النتيجة. تحقق من عملك بأمر قبل الإجابة النهائية. "
             + "لا تطلب أسراراً ولا مفاتيح أبداً."));
@@ -435,6 +436,10 @@ public class MainActivity extends Activity {
                     // size/license/commit; nothing downloads before approval.
                     feedback = "نتيجة التثبيت: " + prepareInstall(repo)
                         + "\nتابع أو أجب JSON فقط.";
+                    break;
+                }
+                case "api": {
+                    feedback = callSavedApi(act.optString("path", ""), why);
                     break;
                 }
                 default:
@@ -535,6 +540,51 @@ public class MainActivity extends Activity {
             + "|| git clone --depth 1 https://github.com/" + repo + ".git " + name + ") "
             + "&& cd " + name + " && git log --oneline -1 && ls | head -20");
         say("Cloned (اننسخ المستودع داخل حاسوب الوكيل)");
+    }
+
+    /** Stage 6 v18: brain uses the saved API connector. The model only
+     *  proposes an optional path; URL and key stay inside the app and
+     *  the key is never shown to the model or logged. User approves. */
+    private String callSavedApi(String path, String why) throws Exception {
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("connectors", MODE_PRIVATE);
+        String base = prefs.getString("api_url", "");
+        String key = prefs.getString("api_key", "");
+        if (base == null || base.isEmpty()) {
+            return "لا يوجد موصل API محفوظ. اطلب من المستخدم حفظه من زر موصل API أولاً.";
+        }
+        String p = path == null ? "" : path.trim();
+        if (!p.isEmpty() && (!p.startsWith("/") || p.startsWith("//")
+                || p.contains("://") || p.contains(".."))) {
+            return "مسار API غير صالح؛ مسموح فقط مسار يبدأ بـ / على نفس الرابط المحفوظ.";
+        }
+        String url = base.replaceAll("/+$", "") + p;
+        if (!approve("Agent wants API call (استعمال موصل API؟)",
+                "GET " + url + (why.isEmpty() ? "" : "\n\n" + why))) {
+            say("User denied the API call.");
+            return "رفض المستخدم استعمال موصل API. قدّم إجابة أو بديلاً آمناً.";
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000); c.setReadTimeout(15000);
+        c.setRequestProperty("Accept", "application/json");
+        if (key != null && !key.isEmpty()) {
+            c.setRequestProperty("Authorization", "Bearer " + key);
+        }
+        int code = c.getResponseCode();
+        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        StringBuilder sb = new StringBuilder();
+        if (in != null) {
+            BufferedReader r = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = r.readLine()) != null && sb.length() < 3000) {
+                sb.append(line).append("\n");
+            }
+        }
+        say("API HTTP " + code);
+        return "نتيجة موصل API، HTTP " + code + ":\n"
+                + truncate(sb.toString(), 3000)
+                + "\nتابع أو أجب JSON فقط.";
     }
 
     /** Stage 6: generic API connector, key kept in private prefs, never logged. */
