@@ -24,7 +24,6 @@ android {
         create("stable") {
             storeFile = ksFile
             storePassword = "android"
-            storeType = "JKS"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
