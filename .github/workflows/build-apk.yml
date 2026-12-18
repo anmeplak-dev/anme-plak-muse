@@ -1,5 +1,5 @@
 name: Build APK
-on: [push, workflow_dispatch]
+"on": [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -60,68 +60,28 @@ jobs:
           # MainActivity: bridge feature -> real native route (cold + warm)
           ma=app/'src/main/java/com/openminis/app/MainActivity.kt'; s=ma.read_text()
           if 'featureRoute' not in s:
-              helper='''
-    // v32: web UI feature keys mapped to real native routes.
-    private fun featureRoute(feature: String): String = when (feature) {
-        "chat" -> "sessions"
-        "models" -> "nanomuse/models"
-        "providers" -> "providers"
-        "memory" -> "memory"
-        "soul" -> "soul"
-        "skills" -> "skills"
-        "sandbox" -> "terminal"
-        "files" -> "file_browser"
-        "sysfiles" -> "nanomuse/system_files"
-        "env" -> "env_vars"
-        "browser" -> "mcp"
-        "connectors" -> "nanomuse/connectors"
-        "channels" -> "nanomuse/hands"
-        "sync" -> "nanomuse/hands"
-        "computers" -> "nanomuse/computers"
-        "network" -> "nanomuse_network"
-        "coding" -> "nanomuse/coding"
-        "media" -> "nanomuse/media"
-        "avatar" -> "nanomuse/avatar"
-        "profile" -> "nanomuse/profile"
-        "scheduled" -> "scheduled_tasks"
-        "storage" -> "storage"
-        "rootfs" -> "rootfs_management"
-        "mounted" -> "mounted_folders"
-        "shared" -> "shared_folders"
-        "backup" -> "backup"
-        "guard" -> "nanomuse_lock_settings"
-        "permissions" -> "permissions"
-        "account" -> "nanomuse/cloud/account"
-        "data" -> "nanomuse_data_controls"
-        "appearance" -> "appearance"
-        "background" -> "background"
-        "usage" -> "usage_stats"
-        "logs" -> "logs"
-        "announcements" -> "nm_announcements"
-        "about" -> "about"
-        "settings" -> "settings"
-        else -> "settings"
-    }
-
-    private fun handleDeepLink(uri: Uri?) {'''
+              routes={"chat":"sessions","models":"nanomuse/models","providers":"providers","memory":"memory","soul":"soul","skills":"skills","sandbox":"terminal","files":"file_browser","sysfiles":"nanomuse/system_files","env":"env_vars","browser":"mcp","connectors":"nanomuse/connectors","channels":"nanomuse/hands","sync":"nanomuse/hands","computers":"nanomuse/computers","network":"nanomuse_network","coding":"nanomuse/coding","media":"nanomuse/media","avatar":"nanomuse/avatar","profile":"nanomuse/profile","scheduled":"scheduled_tasks","storage":"storage","rootfs":"rootfs_management","mounted":"mounted_folders","shared":"shared_folders","backup":"backup","guard":"nanomuse_lock_settings","permissions":"permissions","account":"nanomuse/cloud/account","data":"nanomuse_data_controls","appearance":"appearance","background":"background","usage":"usage_stats","logs":"logs","announcements":"nm_announcements","about":"about","settings":"settings"}
+              cases=chr(10).join('        "%s" -> "%s"'%(k,v) for k,v in routes.items())
+              helper=(chr(10)+'    // v32: web UI feature keys mapped to real native routes.'+chr(10)
+                  +'    private fun featureRoute(feature: String): String = when (feature) {'+chr(10)
+                  +cases+chr(10)+'        else -> "settings"'+chr(10)+'    }'+chr(10)+chr(10)
+                  +'    private fun handleDeepLink(uri: Uri?) {')
               assert '    private fun handleDeepLink(uri: Uri?) {' in s
               s=s.replace('    private fun handleDeepLink(uri: Uri?) {',helper,1)
-              old='''        val explicitDeepLink = DeepLinkHandler.parse(intent?.data)
-        val launchDeepLink = if (explicitDeepLink !is DeepLinkAction.Unknown) {'''
-              new='''        val explicitDeepLink = DeepLinkHandler.parse(intent?.data)
-        val bridgeFeature = intent?.getStringExtra("feature")
-        val launchDeepLink = if (!bridgeFeature.isNullOrBlank()) {
-            DeepLinkAction.OpenSettingsScreen(featureRoute(bridgeFeature))
-        } else if (explicitDeepLink !is DeepLinkAction.Unknown) {'''
+              old=('        val explicitDeepLink = DeepLinkHandler.parse(intent?.data)'+chr(10)
+                  +'        val launchDeepLink = if (explicitDeepLink !is DeepLinkAction.Unknown) {')
+              new=('        val explicitDeepLink = DeepLinkHandler.parse(intent?.data)'+chr(10)
+                  +'        val bridgeFeature = intent?.getStringExtra("feature")'+chr(10)
+                  +'        val launchDeepLink = if (!bridgeFeature.isNullOrBlank()) {'+chr(10)
+                  +'            DeepLinkAction.OpenSettingsScreen(featureRoute(bridgeFeature))'+chr(10)
+                  +'        } else if (explicitDeepLink !is DeepLinkAction.Unknown) {')
               assert old in s; s=s.replace(old,new,1)
-              old2='        handleDeepLink(intent.data)\n    }'
-              new2='''        val bridgeFeature = intent.getStringExtra("feature")
-        if (!bridgeFeature.isNullOrBlank()) {
-            navController?.safeNavigate(featureRoute(bridgeFeature))
-            return
-        }
-        handleDeepLink(intent.data)
-    }'''
+              old2='        handleDeepLink(intent.data)'+chr(10)+'    }'
+              new2=('        val bridgeFeature = intent.getStringExtra("feature")'+chr(10)
+                  +'        if (!bridgeFeature.isNullOrBlank()) {'+chr(10)
+                  +'            navController?.safeNavigate(featureRoute(bridgeFeature))'+chr(10)
+                  +'            return'+chr(10)+'        }'+chr(10)
+                  +'        handleDeepLink(intent.data)'+chr(10)+'    }')
               assert old2 in s; s=s.replace(old2,new2,1)
               ma.write_text(s)
           assert 'featureRoute' in ma.read_text()
