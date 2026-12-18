@@ -233,9 +233,9 @@ jobs:
               ('const val RELEASES_URL: String = "https://github.com/nano-muse/nanoMuse/releases"',
                f'const val RELEASES_URL: String = "{OWN}/releases"'),
               ('suspend fun check(): CheckResult = withContext(Dispatchers.IO) {',
-               'suspend fun check(): CheckResult = withContext(Dispatchers.IO) {\n        // v34: upstream updates disabled (foreign identity/signature).\n        return@withContext CheckResult.UpToDate'),
+               'suspend fun check(): CheckResult = withContext(Dispatchers.IO) {\n        // v34: upstream updates disabled (foreign identity/signature).\n        if (BuildConfig.VERSION_NAME.isNotEmpty()) return@withContext CheckResult.UpToDate'),
               ('): DownloadResult = withContext(Dispatchers.IO) {',
-               '): DownloadResult = withContext(Dispatchers.IO) {\n        return@withContext DownloadResult.Error("external update disabled")'),
+               '): DownloadResult = withContext(Dispatchers.IO) {\n        if (BuildConfig.VERSION_NAME.isNotEmpty()) return@withContext DownloadResult.Error("external update disabled")'),
               ('fun canInstall(context: Context): Boolean {',
                'fun canInstall(context: Context): Boolean {\n        return false // v34: no external APK installs'),
               ('fun openInstallPermissionSettings(context: Context) {',
@@ -321,7 +321,7 @@ jobs:
               for needle in ['nano-muse/nanoMuse', 'nanomuse.cn/dl', 't.me/', 'dev@openminis']:
                   if needle in t: bad.append(f'{rel}:{needle}')
           assert not bad, bad
-          assert 'return@withContext CheckResult.UpToDate' in (java / 'com/openminis/app/data/UpdateChecker.kt').read_text()
+          assert 'if (BuildConfig.VERSION_NAME.isNotEmpty()) return@withContext CheckResult.UpToDate' in (java / 'com/openminis/app/data/UpdateChecker.kt').read_text()
           print('v34 updates/external-links fix ok')
           #!/usr/bin/env python3
           """v34: no plaintext connector secrets in servers.json.
