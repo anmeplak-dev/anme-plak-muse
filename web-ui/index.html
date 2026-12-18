@@ -1188,5 +1188,103 @@ main{padding-top:22px!important}
 .chatmsg{padding:13px 18px;border-radius:24px;max-width:88%;margin:10px 0}
 
 </style>
+
+<script id="v35-new-ui-only">
+/* v35: الجديد يحل مكان القديم؛ المحادثة والتبويبات والإرسال هنا، والأنظمة خلف الجسر. */
+(function(){
+let busy=false,queue=[],pending=null,attached=[];
+function addMsg(text,me){
+  const m=document.getElementById("msgs");if(!m)return null;
+  const p=document.createElement("p");p.className="chatmsg"+(me?" me":"");p.textContent=text;
+  p.ondblclick=function(){heartMsg(p)};p.oncontextmenu=function(e){e.preventDefault();msgMenu()};
+  m.appendChild(p);const main=document.getElementById("main");if(main)main.scrollTop=main.scrollHeight;
+  return p;
+}
+window.onNativeHistory=function(list){
+  if(!Array.isArray(list)||!list.length)return;
+  const m=document.getElementById("msgs");if(m)m.innerHTML="";
+  document.querySelectorAll("#v-chat > .chatmsg").forEach(function(x){x.remove()});
+  list.forEach(function(x){addMsg(String(x.text||""),x.role==="user")});
+};
+window.onNativeAttachment=function(name){
+  attached.push(String(name||"مرفق"));toast("انرفق: "+name);
+  const st=document.getElementById("status");if(st)st.textContent="مرفق جاهز";
+};
+window.onNativeVoice=function(kind,text){
+  const st=document.getElementById("status");
+  if(kind==="listening"){if(st)st.textContent="عم يسمعك…";return}
+  if(kind==="error"){if(st)st.textContent="جاهز";toast(text||"ما سمعتك منيح");return}
+  if(kind==="text"){const i=document.getElementById("inp");i.value=text;i.dispatchEvent(new Event("input"));i.focus();return}
+  if(kind==="send")sendText(text,true);
+};
+window.onNativeReply=function(status,text){
+  if(pending){pending.textContent=text||"ما وصل رد هالمرة يا معلم.";pending=null}
+  busy=false;const st=document.getElementById("status");if(st)st.textContent="جاهز";
+  const main=document.getElementById("main");if(main)main.scrollTop=main.scrollHeight;
+  if(queue.length)dispatch(queue.shift());
+};
+function dispatch(item){
+  busy=true;pending=addMsg("عم يفكر…",false);
+  const st=document.getElementById("status");if(st)st.textContent="عم يشتغل…";
+  if(window.AgentBridge&&item.voice&&AgentBridge.openVoiceChat)AgentBridge.openVoiceChat(item.text);
+  else if(window.AgentBridge&&AgentBridge.openChat)AgentBridge.openChat(item.text);
+  else window.onNativeReply("Error","المحادثة الحقيقية بتشتغل من داخل التطبيق يا معلم.");
+}
+window.sendText=function(text,voice){
+  text=String(text||"").trim();
+  if(!text&&!attached.length)return;
+  go("chat");addMsg(text||("مرفق: "+attached.join("، ")),true);attached=[];
+  queue.push({text:text,voice:!!voice});
+  if(!busy)dispatch(queue.shift());
+};
+window.send=function(){
+  const i=document.getElementById("inp"),v=i.value.trim();
+  if(!v&&!attached.length)return;
+  i.value="";document.getElementById("composer").classList.remove("has-text");
+  sendText(v,false);
+};
+window.go=function(t){
+  document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==="v-"+t)});
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===t)});
+  document.getElementById("composer").style.display=t==="chat"?"flex":"none";
+  document.getElementById("main").scrollTop=0;
+  document.getElementById("status").textContent={chat:"جاهز",feed:"الموجز",ideas:"الأفكار",goals:"الأهداف",library:"المكتبة"}[t]||"جاهز";
+  var hl=document.getElementById("headleft"),hp=document.getElementById("headpill");
+  hp.style.display=t==="chat"?"flex":"none";hl.hidden=t==="chat"||t==="ideas";
+  hl.innerHTML=t==="feed"?'<svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>':"•••";
+  hl.onclick=function(){sub(t==="feed"?"feedprompt":t==="goals"?"goalsmenu":"libmenu")};
+};
+const nativeOldFeature=window.oldFeature;
+window.oldFeature=function(k){
+  if(k==="chat"||k==="tab_chat")return go("chat");
+  if(k&&k.indexOf("tab_")===0)return go(k.slice(4));
+  if(k==="all_chats")return searchSheet(true);
+  if(window.AgentBridge&&AgentBridge.openNative)return AgentBridge.openNative(k);
+  return nativeOldFeature?nativeOldFeature(k):toast("بيفتح من داخل التطبيق");
+};
+window.voiceCall=function(){
+  if(window.AgentBridge&&AgentBridge.startVoice)return AgentBridge.startVoice(true);
+  toast("المكالمة الصوتية بتشتغل من داخل التطبيق");
+};
+window.dictate=function(){
+  if(window.AgentBridge&&AgentBridge.startVoice)return AgentBridge.startVoice(false);
+  toast("الإملاء بيشتغل من داخل التطبيق");
+};
+window.ideaPrompt=function(el){sendText(el.querySelector("h3").textContent.trim(),false)};
+window.discussPost=function(b){sendText("ناقش هذا المنشور: "+b.closest(".post").querySelector(".grow").textContent.trim(),false)};
+window.newChat=function(){
+  const m=document.getElementById("msgs");if(m)m.innerHTML="";
+  document.querySelectorAll("#v-chat > .chatmsg").forEach(function(x){x.remove()});
+  attached=[];queue=[];pending=null;busy=false;
+  if(window.AgentBridge&&AgentBridge.newChat)AgentBridge.newChat();
+  go("chat");addMsg("أهلاً، كيف أقدر أساعدك اليوم؟",false);
+};
+document.querySelectorAll('[aria-label="دردشة جديدة"]').forEach(function(b){
+  b.onclick=function(){drawer(false);newChat()};
+});
+go("chat");
+if(window.AgentBridge&&AgentBridge.loadHistory)AgentBridge.loadHistory();
+})();
+</script>
 </body>
 </html>

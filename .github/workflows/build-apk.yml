@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v34 new UI, protections, identity, signing
+      - name: Patch v35 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 34',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.34.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 35',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.35.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 34','versionName = "0.34.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 35','versionName = "0.35.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)
@@ -547,6 +547,29 @@ jobs:
               g.write_text(t)
           assert "nanomuse.cn" not in g.read_text()
           print("connector secrets patch ok")
+          # v35: new UI replaces old home/chat; send stays in WebUiActivity,
+          # real model/tools run behind it via HeadlessChatRunner.
+          hr=app/'src/main/java/com/openminis/app/debug/HeadlessChatRunner.kt'; h=hr.read_text()
+          if 'localComposer' not in h:
+              old='suspend fun ensureSession(context: Context, modelId: String? = null): String ='
+              assert old in h; h=h.replace(old,'suspend fun ensureSession(context: Context, modelId: String? = null, source: String = "debug"): String =',1)
+              old='app.chatRepository.dao.updateSource(s.id, "debug")'
+              assert old in h; h=h.replace(old,'app.chatRepository.dao.updateSource(s.id, source)',1)
+              old='persistentTurn: String? = null, // nanoMuse: persistent Hub results and stops name this turn.'
+              assert old in h; h=h.replace(old,old+chr(10)+'        localComposer: Boolean = false, // v35: new UI is the local composer',1)
+              old='        vm.sendMessage(text)'
+              assert h.count(old)==1, h.count(old)
+              h=h.replace(old,'        if (localComposer) vm.nmSendComposer(text) else vm.sendMessage(text)',1)
+              hr.write_text(h)
+          assert 'localComposer: Boolean = false' in hr.read_text()
+          assert 'vm.nmSendComposer(text)' in hr.read_text()
+          _web=(app/'src/main/java/com/openminis/app/WebUiActivity.kt').read_text()
+          assert 'HeadlessChatRunner.prompt' in _web and 'localComposer = true' in _web
+          assert 'putExtra("chatText"' not in _web, 'v35 send must not open old chat'
+          _html=(assets/'index.html').read_text()
+          assert 'v35-new-ui-only' in _html and 'window.sendText' in _html
+          assert "AgentBridge.openNative('tab_'" not in _html.split('v35-new-ui-only')[1]
+          print('v35 new-UI-only chat ok')
           print('v34 patch ok')
           PY
       - uses: actions/setup-java@v4
@@ -565,13 +588,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build APK v34
+      - name: Build APK v35
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-34-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-35-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-34-debug.apk
+          path: agent-computer-35-debug.apk
