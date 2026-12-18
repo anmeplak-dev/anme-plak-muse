@@ -225,7 +225,15 @@ public class MainActivity extends Activity {
         pushBtn.setOnClickListener(v -> startTask(this::gitPush));
         root.addView(pushBtn);
 
-        say("Agent Computer - Stage 6 (v15): brain + computer + Git + GitHub Push");
+        Button cloneBtn = new Button(this);
+        cloneBtn.setText("نسخ مستودع GitHub (Clone)");
+        cloneBtn.setOnClickListener(v -> {
+            String repo = ghInput.getText().toString().trim();
+            startTask(() -> gitClone(repo));
+        });
+        root.addView(cloneBtn);
+
+        say("Agent Computer - Stage 6 (v16): brain + computer + Git + GitHub Clone");
         refreshStatus();
     }
 
@@ -489,6 +497,25 @@ public class MainActivity extends Activity {
         runCommand("cd /root/workspace && git status --short --branch && "
             + "git push -u origin HEAD");
         say("Pushed (انرفع الشغل لـGitHub)");
+    }
+
+    /** Stage 6: clone a GitHub repo into the agent workspace. */
+    private void gitClone(String repo) throws Exception {
+        if (!envExists()) { say("Download Alpine first."); return; }
+        if (!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) {
+            say("Write owner/repo first (اكتب owner/repo أولاً)."); return;
+        }
+        String name = repo.substring(repo.indexOf('/') + 1);
+        if (!approve("GitHub Clone (نسخ المستودع؟)",
+                "git clone https://github.com/" + repo
+                + " داخل /root/workspace/repos/" + name)) {
+            say("User denied GitHub clone."); return;
+        }
+        runCommand("mkdir -p /root/workspace/repos && cd /root/workspace/repos && "
+            + "(test -d " + name + "/.git && echo 'already cloned' "
+            + "|| git clone --depth 1 https://github.com/" + repo + ".git " + name + ") "
+            + "&& cd " + name + " && git log --oneline -1 && ls | head -20");
+        say("Cloned (اننسخ المستودع داخل حاسوب الوكيل)");
     }
 
     private void runCommand(String cmd) throws Exception {
