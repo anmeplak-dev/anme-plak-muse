@@ -45,11 +45,11 @@ jobs:
           m.write_text(t)
           f=pathlib.Path('nanomuse-full/android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt')
           u=f.read_text()
-          old="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean =
-              (!signedIn && !hasProviders) || (!hasSessions && !done)"""
-          new="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean = false"""
-          assert old in u
-          f.write_text(u.replace(old,new,1))
+          pat=re.compile(r'(?ms)^(?P<indent>[ \t]*)(?P<sig>fun\s+needed\s*\(.*?\)\s*:\s*Boolean)\s*(?:=|\{).*?(?=\r?\n[ \t]*\r?\n[ \t]*(?:enum|fun|private|@|})|\Z)')
+          u2,n=pat.subn(lambda m: m.group('indent')+m.group('sig')+' = false',u,count=1)
+          assert n==1
+          f.write_text(u2)
+          assert re.search(r'fun\s+needed\s*\(.*?\)\s*:\s*Boolean\s*=\s*false\b',f.read_text(),flags=re.S)
           PY
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
