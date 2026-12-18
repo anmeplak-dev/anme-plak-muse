@@ -137,14 +137,24 @@ public class Brain {
         catch (Exception e) { return false; }
     }
 
-    /** Ask selected model; on 429/error fall through to next free models (max 6). */
     public void ask(String question, Say say) throws Exception {
+        JSONArray msgs = new JSONArray();
+        msgs.put(new JSONObject().put("role", "system").put("content",
+            "أنت وكيل مساعد ذكي يعمل داخل تطبيق على هاتف المستخدم. "
+            + "أجب بالعربية ببساطة واختصار ما لم يطلب المستخدم غير ذلك."));
+        msgs.put(new JSONObject().put("role", "user").put("content", question));
+        String reply = askMessages(msgs, say);
+        if (reply != null) say.say(reply);
+    }
+
+    /** Chat with fallback across free models (max 6). Returns reply text or null. */
+    public String askMessages(JSONArray msgs, Say say) throws Exception {
         if (!hasKey()) {
             say.say("No API key saved. Paste your OpenRouter key above and tap Save key.");
-            return;
+            return null;
         }
         if (freeModels.isEmpty()) listModels(say);
-        if (freeModels.isEmpty()) return;
+        if (freeModels.isEmpty()) return null;
         String key = prefs.getString(KEY_API, "").trim();
 
         List<String> order = new ArrayList<>();
@@ -158,14 +168,13 @@ public class Brain {
             String model = order.get(i);
             try {
                 say.say("Asking " + model + " ...");
-                String reply = chat(key, model, question);
+                String reply = chat(key, model, msgs);
                 say.say("--- reply from " + model + " ---");
-                say.say(reply);
                 if (!model.equals(sel)) {
                     selectModel(model);
                     say.say("(switched to this model; it answered)");
                 }
-                return;
+                return reply;
             } catch (Exception e) {
                 last = e;
                 say.say("Model failed (" + e.getMessage() + ")"
@@ -173,17 +182,12 @@ public class Brain {
             }
         }
         if (last != null) throw last;
+        return null;
     }
 
-    private String chat(String key, String model, String question) throws Exception {
+    private String chat(String key, String model, JSONArray msgs) throws Exception {
         JSONObject body = new JSONObject();
         body.put("model", model);
-        JSONArray msgs = new JSONArray();
-        msgs.put(new JSONObject()
-            .put("role", "system")
-            .put("content", "أنت وكيل مساعد ذكي يعمل داخل تطبيق على هاتف المستخدم. "
-                + "أجب بالعربية ببساطة واختصار ما لم يطلب المستخدم غير ذلك."));
-        msgs.put(new JSONObject().put("role", "user").put("content", question));
         body.put("messages", msgs);
         String resp = http("POST", CHAT_URL, key, body.toString());
         JSONObject root = new JSONObject(resp);
