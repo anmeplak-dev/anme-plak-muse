@@ -220,7 +220,12 @@ public class MainActivity extends Activity {
         });
         root.addView(ghBtn);
 
-        say("Agent Computer - Stage 6 (v14): brain + computer + Git + GitHub");
+        Button pushBtn = new Button(this);
+        pushBtn.setText("رفع الشغل لـGitHub (Push)");
+        pushBtn.setOnClickListener(v -> startTask(this::gitPush));
+        root.addView(pushBtn);
+
+        say("Agent Computer - Stage 6 (v15): brain + computer + Git + GitHub Push");
         refreshStatus();
     }
 
@@ -472,6 +477,18 @@ public class MainActivity extends Activity {
             + "git remote add origin https://github.com/" + repo + ".git && "
             + "git remote -v && git pull origin HEAD --allow-unrelated-histories || true");
         say("GitHub linked (انربط GitHub)");
+    }
+
+    /** Stage 6: push saved commits to linked GitHub repo. */
+    private void gitPush() throws Exception {
+        if (!envExists()) { say("Download Alpine first."); return; }
+        if (!approve("GitHub Push (رفع الشغل؟)",
+                "git push للريموت المرتبط من /root/workspace")) {
+            say("User denied GitHub push."); return;
+        }
+        runCommand("cd /root/workspace && git status --short --branch && "
+            + "git push -u origin HEAD");
+        say("Pushed (انرفع الشغل لـGitHub)");
     }
 
     private void runCommand(String cmd) throws Exception {
