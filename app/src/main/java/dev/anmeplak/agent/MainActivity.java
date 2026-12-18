@@ -198,7 +198,12 @@ public class MainActivity extends Activity {
         outer.addView(root);
         setContentView(outer);
 
-        say("Agent Computer - Stage 5 (v11): brain + computer");
+        Button gitBtn = new Button(this);
+        gitBtn.setText("Git (تثبيت وتهيئة Git)");
+        gitBtn.setOnClickListener(v -> startTask(this::setupGit));
+        root.addView(gitBtn);
+
+        say("Agent Computer - Stage 6 (v13): brain + computer + Git");
         refreshStatus();
     }
 
@@ -406,6 +411,20 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Stage 6 start: built-in Git inside agent environment. */
+    private void setupGit() throws Exception {
+        if (!envExists()) { say("Download Alpine first."); return; }
+        if (!approve("Install Git (تثبيت Git؟)",
+                "apk add git داخل بيئة الوكيل، وتهيئة مستودع في /root/workspace")) {
+            say("User denied Git install."); return;
+        }
+        runCommand("apk add --no-cache git && git --version && "
+            + "cd /root/workspace && (git rev-parse --git-dir 2>/dev/null || git init) "
+            + "&& git config user.name agent && git config user.email agent@local "
+            + "&& git status --short --branch");
+        say("Git ready (Git جاهز داخل حاسوب الوكيل)");
     }
 
     private void runCommand(String cmd) throws Exception {
