@@ -86,14 +86,23 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(32, 32, 32, 32);
 
+        TextView title = new TextView(this);
+        title.setText("وكيلك الشخصي");
+        title.setTextSize(26);
+        root.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText("حاسوب الوكيل • العقل • الأدوات • GitHub");
+        root.addView(sub);
         status = new TextView(this);
         root.addView(status);
+        section(root, "١) حاسوب الوكيل");
 
         downloadBtn = new Button(this);
         downloadBtn.setText("Download Alpine (~4 MB)");
         downloadBtn.setOnClickListener(v -> startTask(this::setupEnv));
         root.addView(downloadBtn);
 
+        section(root, "٢) البحث والتثبيت");
         searchInput = new EditText(this);
         searchInput.setHint("search tools/skills, e.g. pdf tools (ابحث عن أداة)");
         searchInput.setSingleLine(true);
@@ -118,6 +127,7 @@ public class MainActivity extends Activity {
         removeBtn = button(irow, "Remove (حذف)", v -> confirmRemove());
         root.addView(irow);
 
+        section(root, "٣) العقل والنماذج");
         keyInput = new EditText(this);
         keyInput.setHint("OpenRouter API key (مفتاحك، يبقى في هاتفك)");
         keyInput.setSingleLine(true);
@@ -160,6 +170,7 @@ public class MainActivity extends Activity {
         });
         root.addView(selectModelBtn);
 
+        section(root, "٤) اسأل الوكيل");
         chatInput = new EditText(this);
         chatInput.setHint("ask the agent... (اسأل الوكيل)");
         chatInput.setSingleLine(false);
@@ -173,6 +184,7 @@ public class MainActivity extends Activity {
         root.addView(askBtn);
 
 
+        section(root, "٥) أوامر مباشرة");
         input = new EditText(this);
         input.setHint("command, e.g. echo hi; ls /root/workspace");
         input.setSingleLine(false);
@@ -198,6 +210,7 @@ public class MainActivity extends Activity {
         outer.addView(root);
         setContentView(outer);
 
+        section(root, "٦) Git و GitHub والموصلات");
         Button gitBtn = new Button(this);
         gitBtn.setText("Git (تثبيت وتهيئة Git)");
         gitBtn.setOnClickListener(v -> startTask(this::setupGit));
@@ -264,8 +277,16 @@ public class MainActivity extends Activity {
         envBtn.setOnClickListener(v -> startTask(this::envOverview));
         root.addView(envBtn);
 
-        say("وكيلك الشخصي - المرحلة 7 (v21): واجهة عربية وملخص البيئة");
+        say("وكيلك الشخصي - المرحلة 7 (v22): واجهة مرتبة بأقسام عربية");
         refreshStatus();
+    }
+
+    private void section(LinearLayout parent, String text) {
+        TextView h = new TextView(this);
+        h.setText(text);
+        h.setTextSize(18);
+        h.setPadding(0, 36, 0, 8);
+        parent.addView(h);
     }
 
     private Button button(LinearLayout parent, String text, View.OnClickListener l) {
