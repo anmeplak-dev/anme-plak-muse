@@ -22,7 +22,40 @@ class WebUiActivity : Activity() {
         @JavascriptInterface
         fun openNative(feature: String = "") {
             runOnUiThread {
-                startActivity(Intent(this@WebUiActivity, MainActivity::class.java).putExtra("feature", feature.take(64)))
+                // v34: call/dictation/attach open their real native systems
+                // (voice panel, camera, media/file pickers in the composer).
+                val action = when (feature) {
+                    "voice_call", "dictate" ->
+                        com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.START_VOICE
+                    "attach_camera" ->
+                        com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.OPEN_CAMERA
+                    "attach_media" ->
+                        com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.OPEN_MEDIA
+                    "attach_files" ->
+                        com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.OPEN_FILES
+                    else -> null
+                }
+                if (feature == "configaudit") {
+                    // v34: config audit is a tab inside the native logs screen.
+                    com.openminis.app.deeplink.DeepLinkCoordinator.setPendingLogsTab("config-audit")
+                }
+                if (feature == "feedback") {
+                    // v34: feedback is the native external bug report, on our own repo.
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/anmeplak-dev/anme-plak-muse/issues/new")))
+                } else if (action != null) {
+                    com.openminis.app.deeplink.DeepLinkCoordinator.setPendingChatAction(action)
+                    startActivity(Intent(this@WebUiActivity, MainActivity::class.java).putExtra("feature", "chat"))
+                } else {
+                    startActivity(Intent(this@WebUiActivity, MainActivity::class.java).putExtra("feature", feature.take(64)))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openChat(text: String = "") {
+            runOnUiThread {
+                startActivity(Intent(this@WebUiActivity, MainActivity::class.java)
+                    .putExtra("feature", "chat").putExtra("chatText", text.take(4000)))
             }
         }
 

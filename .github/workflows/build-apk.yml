@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v33 new UI, protections, identity, signing
+      - name: Patch v34 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 33',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.33.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 34',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.34.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 33','versionName = "0.33.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 34','versionName = "0.34.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)
@@ -53,16 +53,31 @@ jobs:
           assets=app/'src/main/assets/web-ui'; assets.mkdir(parents=True,exist_ok=True)
           shutil.copy(src/'index.html',assets/'index.html')
           assert 'AgentBridge' in (assets/'index.html').read_text()
+          # v34: Arabic resources (core screens; missing strings fall back to English)
+          ar_src=src/'values-ar'
+          if ar_src.exists():
+              ar_dst=app/'src/main/res/values-ar'; ar_dst.mkdir(parents=True,exist_ok=True)
+              for _f in ar_src.glob('*.xml'): shutil.copy(_f,ar_dst/_f.name)
+              assert (ar_dst/'strings.xml').exists() and (ar_dst/'nm_strings.xml').exists()
+          _lc=app/'src/main/res/xml/locales_config.xml'; _l=_lc.read_text()
+          if 'android:name="ar"' not in _l:
+              _l=_l.replace('<locale android:name="en"/>','<locale android:name="en"/>\n    <locale android:name="ar"/>',1); _lc.write_text(_l)
+          assert 'android:name="ar"' in _lc.read_text()
           shutil.copy(src/'WebUiActivity.kt',app/'src/main/java/com/openminis/app/WebUiActivity.kt')
           if (src/'short-reply-skill.md').exists():
               sk=app/'src/main/assets/skills'; sk.mkdir(parents=True,exist_ok=True)
               shutil.copy(src/'short-reply-skill.md',sk/'short-reply-skill.md')
+          # v34: Arabic in the language picker + Arabic by default on first run
+          _ap=app/'src/main/java/com/openminis/app/ui/settings/AppearanceScreen.kt'; _a=_ap.read_text()
+          if 'LanguageOption("ar"' not in _a:
+              _a=_a.replace('LanguageOption("en",','LanguageOption("ar", "\\uD83C\\uDF10", "العربية"),\n    LanguageOption("en",',1); _ap.write_text(_a)
+          assert 'LanguageOption("ar"' in _ap.read_text()
           # MainActivity: bridge feature -> real native route (cold + warm)
           ma=app/'src/main/java/com/openminis/app/MainActivity.kt'; s=ma.read_text()
           if 'featureRoute' not in s:
-              routes={"chat":"sessions","models":"nanomuse/models","providers":"providers","memory":"memory","soul":"soul","skills":"skills","sandbox":"terminal","files":"file_browser","sysfiles":"nanomuse/system_files","env":"env_vars","browser":"mcp","connectors":"nanomuse/connectors","channels":"nanomuse/hands","sync":"nanomuse/hands","computers":"nanomuse/computers","network":"nanomuse_network","coding":"nanomuse/coding","media":"nanomuse/media","avatar":"nanomuse/avatar","profile":"nanomuse/profile","scheduled":"scheduled_tasks","storage":"storage","rootfs":"rootfs_management","mounted":"mounted_folders","shared":"shared_folders","backup":"backup","guard":"nanomuse_lock_settings","permissions":"permissions","account":"nanomuse/cloud/account","data":"nanomuse_data_controls","appearance":"appearance","background":"background","usage":"usage_stats","logs":"logs","announcements":"nm_announcements","about":"about","settings":"settings"}
+              routes={"tab_chat":"sessions","backup_history":"backup_history_detail","backup_browse":"backup_destination_browse","restore_browse":"restore_browse","agent_loop_add_models":"add_models_to_agent_loop","agent_loop_add_groups":"add_groups_to_agent_loop","scheduled_new":"scheduled_tasks/edit","chat":"sessions","models":"nanomuse/models","providers":"providers","memory":"memory","soul":"soul","skills":"skills","sandbox":"terminal","files":"file_browser","sysfiles":"nanomuse/system_files","env":"env_vars","browser":"mcp","connectors":"nanomuse/connectors","channels":"nanomuse/hands","sync":"nanomuse_data_controls","computers":"nanomuse/computers","network":"nanomuse_network","coding":"nanomuse/coding","media":"nanomuse/media","avatar":"nanomuse/avatar","profile":"nanomuse/profile","scheduled":"scheduled_tasks","storage":"storage","rootfs":"rootfs_management","mounted":"mounted_folders","shared":"shared_folders","backup":"backup","guard":"nanomuse_lock_settings","permissions":"permissions","account":"nanomuse/cloud/account","data":"nanomuse_data_controls","appearance":"appearance","background":"background","usage":"usage_stats","logs":"logs","announcements":"nm_announcements","about":"about","all_chats":"nanomuse/all_chats","tab_feed":"sessions","tab_ideas":"sessions","tab_goals":"sessions","tab_library":"sessions","add_provider":"add_provider","model_groups":"model_groups","skills_browser":"minis_skills_browser","memory_import":"nanomuse/memory_import","cloud_signin":"nanomuse/cloud/sign-in","shizuku":"shizuku","sysperms":"system_permissions","backup_dest":"backup_destinations","restore_servers":"restore_servers","onboarding_models":"onboarding_models","settings":"settings","feed":"sessions","ideas":"sessions","goals":"sessions","library":"sessions","addprovider":"add_provider","modelgroups":"model_groups","agentloop":"agent_loop_models","skillsbrowser":"minis_skills_browser","backupdest":"backup_destinations","restoreservers":"restore_servers","allchats":"nanomuse/all_chats","memoryimport":"nanomuse/memory_import","cloudsignin":"nanomuse/cloud/sign-in","onboarding":"onboarding_models","devices":"nanomuse/cloud/account","feedback":"nm_announcements","chatbg":"appearance","version":"about","handsreplay":"nanomuse/hands","configaudit":"logs","mirror":"rootfs_management","offload":"permissions"}
               cases=chr(10).join('        "%s" -> "%s"'%(k,v) for k,v in routes.items())
-              helper=(chr(10)+'    // v33: web UI feature keys mapped to real native routes.'+chr(10)
+              helper=(chr(10)+'    // v34: web UI feature keys mapped to real native routes.'+chr(10)
                   +'    private fun featureRoute(feature: String): String = when (feature) {'+chr(10)
                   +cases+chr(10)+'        else -> "settings"'+chr(10)+'    }'+chr(10)+chr(10)
                   +'    private fun handleDeepLink(uri: Uri?) {')
@@ -72,20 +87,467 @@ jobs:
                   +'        val launchDeepLink = if (explicitDeepLink !is DeepLinkAction.Unknown) {')
               new=('        val explicitDeepLink = DeepLinkHandler.parse(intent?.data)'+chr(10)
                   +'        val bridgeFeature = intent?.getStringExtra("feature")'+chr(10)
-                  +'        val launchDeepLink = if (!bridgeFeature.isNullOrBlank()) {'+chr(10)
+                  +'        if (bridgeFeature != null && (bridgeFeature.startsWith("tab_") || bridgeFeature in setOf("feed","ideas","goals","library"))) io.github.nanomuse.ui.home.HomeBus.showTab(''io.github.nanomuse.ui.home.HomeTab.valueOf(bridgeFeature.removePrefix("tab_").uppercase()))'+chr(10)+'        intent?.getStringExtra("chatText")?.takeIf { it.isNotBlank() }?.let { io.github.nanomuse.ui.home.HomeBus.sendComposer(it) }'+chr(10)+'        val launchDeepLink = if (!bridgeFeature.isNullOrBlank()) {'+chr(10)
                   +'            DeepLinkAction.OpenSettingsScreen(featureRoute(bridgeFeature))'+chr(10)
                   +'        } else if (explicitDeepLink !is DeepLinkAction.Unknown) {')
               assert old in s; s=s.replace(old,new,1)
               old2='        handleDeepLink(intent.data)'+chr(10)+'    }'
               new2=('        val bridgeFeature = intent.getStringExtra("feature")'+chr(10)
                   +'        if (!bridgeFeature.isNullOrBlank()) {'+chr(10)
-                  +'            navController?.safeNavigate(featureRoute(bridgeFeature))'+chr(10)
+                  +'            if (bridgeFeature.startsWith("tab_") || bridgeFeature in setOf("feed","ideas","goals","library")) io.github.nanomuse.ui.home.HomeBus.showTab(''io.github.nanomuse.ui.home.HomeTab.valueOf(bridgeFeature.removePrefix("tab_").uppercase()))'+chr(10)+'            intent.getStringExtra("chatText")?.takeIf { it.isNotBlank() }?.let { io.github.nanomuse.ui.home.HomeBus.sendComposer(it) }'+chr(10)+'            navController?.safeNavigate(featureRoute(bridgeFeature))'+chr(10)
                   +'            return'+chr(10)+'        }'+chr(10)
                   +'        handleDeepLink(intent.data)'+chr(10)+'    }')
               assert old2 in s; s=s.replace(old2,new2,1)
               ma.write_text(s)
           assert 'featureRoute' in ma.read_text()
-          print('v33 patch ok')
+          _html=(assets/'index.html').read_text(); _keys=set(re.findall(r'data-k="([^"]+)"',_html)); _missing=[k for k in _keys if ('"'+k+'" ->') not in ma.read_text()]; assert not _missing, _missing
+          # v34: chat text -> real model (HomeBus send), honest labels in web UI
+          hb=app/'src/main/java/io/github/nanomuse/ui/home/HomeBus.kt'; h=hb.read_text()
+          if 'SendComposer' not in h:
+              h=h.replace('data class PrefillComposer(val text: String) : Request()',
+                  'data class PrefillComposer(val text: String) : Request()'+chr(10)+'        data class SendComposer(val text: String) : Request()',1)
+              h=h.replace('fun prefillComposer(text: String) { _requests.tryEmit(Request.PrefillComposer(text)) }',
+                  'fun prefillComposer(text: String) { _requests.tryEmit(Request.PrefillComposer(text)) }'+chr(10)+chr(10)+'    fun sendComposer(text: String) { _requests.tryEmit(Request.SendComposer(text)) }',1)
+              hb.write_text(h)
+          assert 'SendComposer' in hb.read_text()
+          nh=app/'src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt'; n=nh.read_text()
+          if 'pendingSend' not in n:
+              n=n.replace('var pendingPrefill by remember { mutableStateOf<String?>(null) }',
+                  'var pendingPrefill by remember { mutableStateOf<String?>(null) }'+chr(10)+'    var pendingSend by remember { mutableStateOf<String?>(null) }',1)
+              n=n.replace('is HomeBus.Request.PrefillComposer -> {',
+                  'is HomeBus.Request.SendComposer -> {'+chr(10)+'                    showMain()'+chr(10)+'                    pendingSend = req.text'+chr(10)+'                }'+chr(10)+'                is HomeBus.Request.PrefillComposer -> {',1)
+              n=n.replace('vm.nmPrefillComposer(text)'+chr(10)+'    }',
+                  'vm.nmPrefillComposer(text)'+chr(10)+'    }'+chr(10)+'    LaunchedEffect(pendingSend, mainVm) {'+chr(10)+'        val text = pendingSend ?: return@LaunchedEffect'+chr(10)+'        val vm = mainVm ?: return@LaunchedEffect'+chr(10)+'        pendingSend = null'+chr(10)+'        if (text.isNotBlank()) vm.sendMessage(text)'+chr(10)+'    }',1)
+              nh.write_text(n)
+          assert 'pendingSend' in nh.read_text() and 'vm.sendMessage(text)' in nh.read_text()
+          s2=ma.read_text()
+          if 'chatText' not in s2:
+              s2=s2.replace('val bridgeFeature = intent?.getStringExtra("feature")',
+                  'val bridgeFeature = intent?.getStringExtra("feature")'+chr(10)+'        intent?.getStringExtra("chatText")?.takeIf { it.isNotBlank() }?.let { io.github.nanomuse.ui.home.HomeBus.sendComposer(it) }',1)
+              s2=s2.replace('val bridgeFeature = intent.getStringExtra("feature")',
+                  'val bridgeFeature = intent.getStringExtra("feature")'+chr(10)+'        intent.getStringExtra("chatText")?.takeIf { it.isNotBlank() }?.let { io.github.nanomuse.ui.home.HomeBus.sendComposer(it) }',1)
+              ma.write_text(s2)
+          assert ma.read_text().count('chatText')>=2
+          # v34: short-reply skill always active in the system prompt
+          cv=app/'src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt'; c=cv.read_text()
+          if 'shortReplySkillSection' not in c:
+              skill_code=('        // v34: short-reply skill always active in the system prompt.'+chr(10)
+                  +'        val shortReplySkillSection = try {'+chr(10)
+                  +'            context.assets.open("skills/short-reply-skill.md").bufferedReader().use { it.readText() }'+chr(10)
+                  +'        } catch (_: Exception) { "" }.takeIf { it.isNotBlank() }?.let {'+chr(10)
+                  +'            "\\n\\n<short-reply-skill>\\n" + it + "\\n</short-reply-skill>"'+chr(10)
+                  +'        }'+chr(10))
+              assert '        return io.github.nanomuse.chat.PromptCacheLayout.build(' in c
+              c=c.replace('        return io.github.nanomuse.chat.PromptCacheLayout.build(',skill_code+'        return io.github.nanomuse.chat.PromptCacheLayout.build(',1)
+              old='            volatileSections = listOf('+chr(10)+'                skillFragment,'
+              assert old in c
+              c=c.replace(old,'            volatileSections = listOf('+chr(10)+'                shortReplySkillSection,'+chr(10)+'                skillFragment,',1)
+              cv.write_text(c)
+          assert 'shortReplySkillSection' in cv.read_text()
+          # v34: attach media/files pending actions (call/dictate/camera already native)
+          dl=app/'src/main/java/com/openminis/app/deeplink/DeepLinkCoordinator.kt'; s=dl.read_text()
+          if 'OPEN_MEDIA' not in s:
+              assert 'enum class ChatAction { START_VOICE, OPEN_CAMERA }' in s
+              s=s.replace('enum class ChatAction { START_VOICE, OPEN_CAMERA }','enum class ChatAction { START_VOICE, OPEN_CAMERA, OPEN_MEDIA, OPEN_FILES } // v34: web UI attach',1)
+              dl.write_text(s)
+          assert 'OPEN_MEDIA' in dl.read_text() and 'OPEN_FILES' in dl.read_text()
+          cs=app/'src/main/java/com/openminis/app/ui/chat/ChatScreen.kt'; s=cs.read_text()
+          if 'v34: web UI attach media/files' not in s:
+              eff=('    // v34: web UI attach media/files auto-open native pickers.'+chr(10)
+                  +'    LaunchedEffect(sessionId) {'+chr(10)
+                  +'        when (com.openminis.app.deeplink.DeepLinkCoordinator.pendingChatAction.value) {'+chr(10)
+                  +'            com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.OPEN_MEDIA -> {'+chr(10)
+                  +'                com.openminis.app.deeplink.DeepLinkCoordinator.consumePendingChatAction()'+chr(10)
+                  +'                mediaPickerLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))'+chr(10)
+                  +'            }'+chr(10)
+                  +'            com.openminis.app.deeplink.DeepLinkCoordinator.ChatAction.OPEN_FILES -> {'+chr(10)
+                  +'                com.openminis.app.deeplink.DeepLinkCoordinator.consumePendingChatAction()'+chr(10)
+                  +'                filePickerLauncher.launch(arrayOf("*/*"))'+chr(10)
+                  +'            }'+chr(10)
+                  +'            else -> Unit'+chr(10)
+                  +'        }'+chr(10)
+                  +'    }'+chr(10)+chr(10))
+              assert '    // Android system permission launcher for agent tools' in s
+              s=s.replace('    // Android system permission launcher for agent tools',eff+'    // Android system permission launcher for agent tools',1)
+              cs.write_text(s)
+          assert 'v34: web UI attach media/files' in cs.read_text()
+          # v34: DebugServer + cleartext hardening (shipped debug APK must not run open RPC)
+          ma2=app/'src/main/java/com/openminis/app/MinisApp.kt'; s=ma2.read_text()
+          if 'DebugServer(this).start()' in s:
+              s=s.replace('com.openminis.app.debug.DebugServer(this).start()','Unit // v34: DebugServer disabled in shipped builds (loopback-open RPC in debug APK)',1)
+          if '"minis-debug",' in s and 'v34: minis-debug disabled' not in s:
+              old='        if (BuildConfig.DEBUG) {'+chr(10)+'            NativeOffloadServer.register('+chr(10)+'                "minis-debug",'
+              assert old in s
+              s=s.replace(old,'        if (false) { // v34: minis-debug disabled'+chr(10)+'            NativeOffloadServer.register('+chr(10)+'                "minis-debug",',1)
+          assert 'DebugServer(this).start()' not in s and 'v34: minis-debug disabled' in s
+          ma2.write_text(s)
+          ds=app/'src/main/java/com/openminis/app/debug/DebugServer.kt'; s=ds.read_text()
+          if 'ServerSocket(port, 10)' in s:
+              s=s.replace('val ss = ServerSocket(port, 10)','val ss = ServerSocket(port, 10, java.net.InetAddress.getLoopbackAddress()) // v34: loopback only',1)
+          assert 'getLoopbackAddress()' in s; ds.write_text(s)
+          oa=app/'src/main/java/com/openminis/app/auth/OAuthCallbackServer.kt'; s=oa.read_text()
+          if 'ServerSocket(p)' in s:
+              s=s.replace('serverSocket = ServerSocket(p)','serverSocket = ServerSocket(p, 10, java.net.InetAddress.getByName("127.0.0.1")) // v34: OAuth callback loopback only',1)
+          assert 'ServerSocket(p, 10, java.net.InetAddress.getByName("127.0.0.1"))' in s and 'ServerSocket(p)' not in s; oa.write_text(s)
+          m=app/'src/main/AndroidManifest.xml'; t=m.read_text()
+          t=t.replace('android:usesCleartextTraffic="true"','android:usesCleartextTraffic="false"',1)
+          assert 'android:usesCleartextTraffic="false"' in t; m.write_text(t)
+          nsc=app/'src/main/res/xml/network_security_config.xml'; x=nsc.read_text()
+          if '<domain-config' not in x:
+              assert '<base-config cleartextTrafficPermitted="true">' in x
+              x=x.replace('<base-config cleartextTrafficPermitted="true">','<base-config cleartextTrafficPermitted="false">',1)
+              dom=chr(10).join(['</base-config>','    <domain-config cleartextTrafficPermitted="true">','        <domain includeSubdomains="false">localhost</domain>','        <domain includeSubdomains="false">127.0.0.1</domain>','    </domain-config>'])
+              x=x.replace('</base-config>',dom,1)
+          assert '<base-config cleartextTrafficPermitted="false">' in x and '>localhost<' in x
+          nsc.write_text(x)
+          # v34: remove debug crash button + Chinese builtin skills
+          cs=app/'src/main/java/com/openminis/app/ui/chat/ChatScreen.kt'; _lines=cs.read_text().splitlines(keepends=True)
+          _start=next(i for i,l in enumerate(_lines) if 'T287: debug-only crash trigger' in l)
+          _throw=next(i for i in range(_start,len(_lines)) if 'Debug crash triggered by user' in _lines[i])
+          _end=next(i for i in range(_throw,len(_lines)) if _lines[i].rstrip(chr(10))==' '*28+'}')
+          del _lines[_start:_end+1]; cs.write_text(''.join(_lines))
+          assert 'debug_trigger_crash_menu' not in cs.read_text() and 'Debug crash triggered' not in cs.read_text()
+          _builtin=pathlib.Path('nanomuse-full/nanomuse/skills/builtin')
+          for _name in ('amap','feishu','kuaidi100','tencent-meeting','train-tickets'):
+              shutil.rmtree(_builtin/_name, ignore_errors=True)
+              assert not (_builtin/_name).exists(), _name
+          root = app  # v34: updates + external links fix
+          java = root / 'src/main/java'
+          OWN = 'https://github.com/anmeplak-dev/anme-plak-muse'
+          def edit(rel, pairs):
+              p = java / rel; s = p.read_text(); orig = s
+              for old, new in pairs:
+                  if new and new in s:
+                      continue
+                  if old in s:
+                      s = s.replace(old, new)
+                  elif new not in s:
+                      raise AssertionError(f'{rel}: not found: {old[:80]}')
+              if s != orig: p.write_text(s)
+              return p
+
+          # 1) Upstream update checker: no foreign check/download/install, ever.
+          edit('com/openminis/app/data/UpdateChecker.kt', [
+              ('private const val OWNER = "nano-muse"', 'private const val OWNER = "anmeplak-dev"'),
+              ('private const val REPO = "nanoMuse"', 'private const val REPO = "anme-plak-muse"'),
+              ('const val RELEASES_URL: String = "https://github.com/nano-muse/nanoMuse/releases"',
+               f'const val RELEASES_URL: String = "{OWN}/releases"'),
+              ('suspend fun check(): CheckResult = withContext(Dispatchers.IO) {',
+               'suspend fun check(): CheckResult = withContext(Dispatchers.IO) {\n        // v34: upstream updates disabled (foreign identity/signature).\n        return@withContext CheckResult.UpToDate'),
+              ('): DownloadResult = withContext(Dispatchers.IO) {',
+               '): DownloadResult = withContext(Dispatchers.IO) {\n        return@withContext DownloadResult.Error("external update disabled")'),
+              ('fun canInstall(context: Context): Boolean {',
+               'fun canInstall(context: Context): Boolean {\n        return false // v34: no external APK installs'),
+              ('fun openInstallPermissionSettings(context: Context) {',
+               'fun openInstallPermissionSettings(context: Context) {\n        return // v34: no external APK installs'),
+              ('fun resumablePendingFile(context: Context): File? {',
+               'fun resumablePendingFile(context: Context): File? {\n        return null // v34: ignore any pending foreign APK'),
+              ('fun installApk(context: Context, apk: File): Boolean {',
+               'fun installApk(context: Context, apk: File): Boolean {\n        return false // v34: no external APK installs'),
+          ])
+
+          # 2) Community update check (nanomuse.cn index + GitHub latest): offline, installed = latest.
+          edit('io/github/nanomuse/community/UpdateCheck.kt', [
+              ('const val DOWNLOAD_URL = "https://nanomuse.cn/dl/"', f'const val DOWNLOAD_URL = "{OWN}/releases"'),
+              ('const val INDEX_URL = "https://nanomuse.cn/dl/index.json"', f'const val INDEX_URL = "{OWN}/releases"'),
+              ('const val GITHUB_LATEST_URL = "https://api.github.com/repos/nano-muse/nanoMuse/releases/latest"',
+               'const val GITHUB_LATEST_URL = "https://api.github.com/repos/anmeplak-dev/anme-plak-muse/releases/latest"'),
+              ('fun refreshIfStale(context: Context) {',
+               'fun refreshIfStale(context: Context) {\n        return // v34: no external update check'),
+              ('fun checkNow(context: Context) {',
+               'fun checkNow(context: Context) {\n        _state.value = State(latest = BuildConfig.VERSION_NAME, checkedAt = System.currentTimeMillis(), failed = false)\n        return // v34: no external update check'),
+              ('internal fun fetchLatest(): String? {',
+               'internal fun fetchLatest(): String? {\n        return null // v34: no external update check'),
+          ])
+          # load(): never resurrect a stored foreign "latest"
+          p = java / 'io/github/nanomuse/community/UpdateCheck.kt'; s = p.read_text()
+          old = 'val s = State(latest = p.getString(KEY_LATEST, null), checkedAt = p.getLong(KEY_CHECKED_AT, 0L), failed = p.getBoolean(KEY_FAILED, false))'
+          new = 'val s = State(latest = BuildConfig.VERSION_NAME, checkedAt = System.currentTimeMillis(), failed = false) // v34: installed build is current'
+          if old in s: p.write_text(s.replace(old, new))
+          elif new not in s: raise AssertionError('UpdateCheck.load shape')
+
+          # 3) About: own repo, canonical GPL text, upstream row is attribution-only (no foreign link).
+          edit('com/openminis/app/ui/settings/AboutScreen.kt', [
+              ('onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse/blob/main/LICENSE") },',
+               'onClick = { openExternalUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") },'),
+              ('''                subtitle = stringResource(R.string.nm_about_upstream_detail),
+                          onClick = { openExternalUrl(context, "https://github.com/nano-muse/nanoMuse") },''',
+               '''                subtitle = stringResource(R.string.nm_about_upstream_detail),'''),
+          ])
+
+          # 4) Settings: drop foreign privacy row; feedback = own issues, no device prefill,
+          #    no Telegram group, no foreign mailbox (sheet is dead code, still cleaned).
+          edit('com/openminis/app/ui/settings/SettingsScreen.kt', [
+              ('''                io.github.nanomuse.ui.muse.MuseRow(
+                              title = stringResource(R.string.settings_privacy_policy),
+                              icon = Icons.Outlined.FrontHand,
+                              // nanoMuse: the policy on the site (docs/privacy.md is its source)
+                              onClick = { openExternalUrl(context, io.github.nanomuse.cloud.NanoMuseCloud.PRIVACY_URL) },
+                          )
+                          io.github.nanomuse.ui.muse.MuseRowDivider()
+          ''', ''),
+              ('openExternalUrl(context, "https://t.me/+2NzhOJuzRyI1YmM1")',
+               f'openExternalUrl(context, "{OWN}/issues")'),
+              ('''    return "https://github.com/nano-muse/nanoMuse/issues/new" +
+                  "?template=app_bug_report.yml" +
+                  "&title=$title" +
+                  "&version=$version" +
+                  "&device=$device" +
+                  "&body=$encodedBody"''',
+               f'    return "{OWN}/issues/new" // v34: own repo, no device/version prefill sent out'),
+              ('return "mailto:dev@openminis.app?subject=$subject&body=$encodedBody"',
+               f'return "{OWN}/issues/new" // v34: no foreign mailbox, no device prefill'),
+          ])
+
+          # 5) Crash reports: never addressed to the foreign inbox; generic share chooser only.
+          edit('com/openminis/app/crash/CrashFrequencyDetector.kt', [
+              ('val recipient = "dev@openminis.app"', 'val recipient = "" // v34: no foreign crash inbox'),
+              ('val launched: Boolean = if (emailOnly) {', 'val launched: Boolean = if (false) { // v34: share chooser only'),
+          ])
+
+          # 6) Every remaining user-facing nano-muse repo link -> own repo
+          #    (About repository row, star prompt, avatar share text, cloud account buttons).
+          for p in java.rglob('*.kt'):
+              s = p.read_text()
+              if 'https://github.com/nano-muse/nanoMuse' in s:
+                  p.write_text(s.replace('https://github.com/nano-muse/nanoMuse', OWN))
+
+          # Verify: no foreign update/feedback targets remain in the fixed surfaces.
+          bad = []
+          for rel in ['com/openminis/app/data/UpdateChecker.kt', 'io/github/nanomuse/community/UpdateCheck.kt',
+                      'com/openminis/app/ui/settings/AboutScreen.kt', 'com/openminis/app/ui/settings/SettingsScreen.kt',
+                      'com/openminis/app/crash/CrashFrequencyDetector.kt']:
+              t = (java / rel).read_text()
+              for needle in ['nano-muse/nanoMuse', 'nanomuse.cn/dl', 't.me/', 'dev@openminis']:
+                  if needle in t: bad.append(f'{rel}:{needle}')
+          assert not bad, bad
+          assert 'return@withContext CheckResult.UpToDate' in (java / 'com/openminis/app/data/UpdateChecker.kt').read_text()
+          print('v34 updates/external-links fix ok')
+          #!/usr/bin/env python3
+          """v34: no plaintext connector secrets in servers.json.
+
+          - OAuth access tokens go to the guest bridge file
+            (minis-global/mcp-servers/oauth/<id>.json, owner-only), which the
+            in-guest transport already reads and refreshes; the servers.json
+            entry keeps no Authorization header.
+          - API keys (header or URL query, e.g. Amap) go to encrypted env
+            storage; servers.json only carries a $$VAR reference the guest
+            expands at call time.
+          - Existing plaintext secrets are scrubbed on the refresh pass.
+          - Dynamic client registration no longer identifies as nanomuse.cn.
+          Idempotent; asserts every anchor.
+          """
+          import pathlib
+          import sys
+
+          base = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "nanomuse-full")
+          conn_dir = base / "android/src/android/app/src/main/java/io/github/nanomuse/connectors"
+          f = conn_dir / "Connectors.kt"
+          s = f.read_text()
+
+          if "secretEnvKey" not in s:
+              # imports
+              old = "import okhttp3.OkHttpClient\n"
+              assert old in s
+              s = s.replace(old, old + "import org.json.JSONObject\nimport java.io.File\n", 1)
+
+              # doc comment honesty
+              old = " * upstream PKCE flow, and the access token is written into the entry's `Authorization` header,\n * which is how the in-guest MCP client ([T-android-mcp-oauth] left that bridge for later). Tokens"
+              assert old in s
+              s = s.replace(
+                  old,
+                  " * upstream PKCE flow, and the access token is materialized into the guest bridge file\n * (outside servers.json), never into the entry's headers. Tokens",
+                  1,
+              )
+
+              # connect(): withKey needs a Context to reach encrypted env storage
+              old = "if (!key.isNullOrBlank()) return withKey(repo, connector, auth as? ConnectorAuth.Key, key.trim())"
+              assert old in s
+              s = s.replace(
+                  old,
+                  "if (!key.isNullOrBlank()) return withKey(context, repo, connector, auth as? ConnectorAuth.Key, key.trim())",
+                  1,
+              )
+
+              # withKey(): store the key encrypted, reference it as $$VAR
+              old = """    private fun withKey(repo: MCPRepository, connector: Connector, auth: ConnectorAuth.Key?, key: String): Outcome {
+                  val header = auth?.header ?: if (auth?.query == null) AUTH_HEADER else null
+                  val prefix = auth?.prefix ?: "Bearer "
+                  val entry = if (header != null) {
+                      server(connector).copy(headers = mapOf(header to "$prefix$key"))
+                  } else {
+                      val sep = if (connector.url.contains('?')) '&' else '?'
+                      server(connector).copy(url = "${connector.url}$sep${auth?.query}=${URLEncoder.encode(key, "UTF-8")}")
+                  }
+                  add(repo, connector, entry)
+                  return Outcome.Connected
+              }"""
+              assert old in s
+              new = """    private fun withKey(context: Context, repo: MCPRepository, connector: Connector, auth: ConnectorAuth.Key?, key: String): Outcome {
+                  // v34: the key itself lives in encrypted env storage; servers.json
+                  // only carries a $$VAR reference the guest expands at call time.
+                  val envKey = secretEnvKey(connector.serverId)
+                  if (!storeSecret(context, envKey, key)) return Outcome.Failed("Could not store the key securely")
+                  val ref = "\\$\\$$envKey"
+                  val header = auth?.header ?: if (auth?.query == null) AUTH_HEADER else null
+                  val prefix = auth?.prefix ?: "Bearer "
+                  val entry = if (header != null) {
+                      server(connector).copy(headers = mapOf(header to "$prefix$ref"))
+                  } else {
+                      val sep = if (connector.url.contains('?')) '&' else '?'
+                      server(connector).copy(url = "${connector.url}$sep${auth?.query}=$ref")
+                  }
+                  add(repo, connector, entry)
+                  return Outcome.Connected
+              }
+
+              private fun secretEnvKey(serverId: String): String =
+                  "MCP_" + serverId.uppercase().replace(Regex("[^A-Z0-9]"), "_") + "_SECRET"
+
+              /** Upsert a secret in encrypted env storage (AES256-GCM), never in servers.json. */
+              private fun storeSecret(context: Context, envKey: String, value: String): Boolean = runCatching {
+                  val env = (context.applicationContext as? MinisApp)?.envVarRepository ?: return false
+                  val existing = env.entries.value.firstOrNull { it.key == envKey }
+                  if (existing == null) env.add(envKey, value, "Connector secret (managed by the app)")
+                  else env.update(existing.id, envKey, value, existing.note)
+              }.getOrDefault(false)
+
+              private fun bridgeFile(context: Context, id: String): File =
+                  File(context.filesDir, "minis-global/mcp-servers/oauth/$id.json")
+
+              private fun removeSecrets(context: Context, serverId: String) {
+                  runCatching {
+                      val env = (context.applicationContext as? MinisApp)?.envVarRepository
+                      if (env != null) {
+                          env.entries.value
+                              .filter { it.key == secretEnvKey(serverId) || it.key.startsWith(secretEnvKey(serverId) + "_") }
+                              .forEach { env.delete(it.id) }
+                      }
+                      bridgeFile(context, serverId).delete()
+                  }
+              }
+
+              /**
+               * v34 migration: move any plaintext secret already sitting in
+               * servers.json (header or URL query) into encrypted env storage and
+               * leave a $$VAR reference; OAuth entries lose the header entirely
+               * and get their bridge file (re)written.
+               */
+              private fun scrubPlaintextSecrets(context: Context) {
+                  val repo = repo(context) ?: return
+                  for (server in repo.servers.value) {
+                      if (server.oauth?.isConfigured == true) {
+                          if (MCPOAuthStore.tokens(context, server.id) != null &&
+                              (server.headers.containsKey(AUTH_HEADER) || !bridgeFile(context, server.id).exists())
+                          ) materialize(context, repo, server.id)
+                          continue
+                      }
+                      var updated = server
+                      val headers = server.headers.toMutableMap()
+                      var changed = false
+                      for ((name, value) in server.headers) {
+                          val sensitive = name.equals(AUTH_HEADER, true) ||
+                              listOf("key", "token", "secret").any { name.contains(it, true) }
+                          if (!sensitive || value.isBlank() || value.contains("$$")) continue
+                          val envKey = secretEnvKey(server.id) + "_" +
+                              name.uppercase().replace(Regex("[^A-Z0-9]"), "_")
+                          if (storeSecret(context, envKey, value)) {
+                              headers[name] = "\\$\\$$envKey"
+                              changed = true
+                          }
+                      }
+                      if (changed) updated = updated.copy(headers = headers)
+                      val url = updated.url
+                      if (!url.isNullOrBlank() && url.contains('?')) {
+                          val params = url.substringAfter('?').split('&').map { pair ->
+                              val k = pair.substringBefore('=')
+                              val v = pair.substringAfter('=', "")
+                              val sensitive = listOf("key", "token", "secret").any { k.contains(it, true) }
+                              if (sensitive && v.isNotBlank() && !v.contains("$$")) {
+                                  val envKey = secretEnvKey(server.id) + "_QUERY"
+                                  val decoded = runCatching {
+                                      java.net.URLDecoder.decode(v, "UTF-8")
+                                  }.getOrDefault(v)
+                                  if (storeSecret(context, envKey, decoded)) "$k=\\$\\$$envKey" else pair
+                              } else pair
+                          }
+                          val newUrl = url.substringBefore('?') + "?" + params.joinToString("&")
+                          if (newUrl != url) updated = updated.copy(url = newUrl)
+                      }
+                      if (updated != server) repo.update(updated)
+                  }
+              }"""
+              s = s.replace(old, new, 1)
+
+              # disconnect(): also drop the stored secret and bridge file
+              old = """        repo(context)?.delete(connector.serverId)
+                  MCPOAuthStore.purge(context, connector.serverId)"""
+              assert old in s
+              s = s.replace(old, old + "\n        removeSecrets(context, connector.serverId)", 1)
+
+              # materialize(): bridge file instead of a plaintext Authorization header
+              old = """    /** The stored access token → the entry's `Authorization` header, where the guest's MCP client reads it. */
+              private fun materialize(context: Context, repo: MCPRepository, id: String) {
+                  val tokens = MCPOAuthStore.tokens(context, id) ?: return
+                  val server = repo.servers.value.firstOrNull { it.id == id } ?: return
+                  repo.update(server.copy(headers = server.headers + (AUTH_HEADER to "Bearer ${tokens.accessToken}")))
+              }"""
+              assert old in s
+              new = """    /**
+               * The stored tokens → the guest bridge file the in-guest transport
+               * reads and refreshes (oauth/<id>.json, owner-only, outside
+               * servers.json). The entry itself keeps no Authorization header.
+               */
+              private fun materialize(context: Context, repo: MCPRepository, id: String) {
+                  val tokens = MCPOAuthStore.tokens(context, id) ?: return
+                  val server = repo.servers.value.firstOrNull { it.id == id } ?: return
+                  val bridge = JSONObject()
+                      .put("access_token", tokens.accessToken)
+                      .put("expires_at", if (tokens.expiresAtMs > 0) tokens.expiresAtMs / 1000 else 0)
+                  tokens.refreshToken?.let { bridge.put("refresh_token", it) }
+                  server.oauth?.let { oauth ->
+                      bridge.put("token_endpoint", oauth.tokenEndpoint)
+                      bridge.put("client_id", oauth.clientId)
+                  }
+                  MCPOAuthStore.clientSecret(context, id)?.let { bridge.put("client_secret", it) }
+                  McpPkce.canonicalResourceUri(server.url)?.let { bridge.put("resource", it) }
+                  runCatching {
+                      val file = bridgeFile(context, id)
+                      file.parentFile?.mkdirs()
+                      file.writeText(bridge.toString())
+                      file.setReadable(false, false)
+                      file.setReadable(true, true)
+                      file.setWritable(false, false)
+                      file.setWritable(true, true)
+                  }.onFailure { AppLogger.warning(TAG, "oauth bridge write failed: ${it.message}") }
+                  if (server.headers.containsKey(AUTH_HEADER)) {
+                      repo.update(server.copy(headers = server.headers - AUTH_HEADER))
+                  }
+              }"""
+              s = s.replace(old, new, 1)
+
+              # refresh pass also scrubs legacy plaintext secrets
+              old = """    private fun refreshStale(context: Context) {
+                  val repo = repo(context) ?: return"""
+              assert old in s
+              s = s.replace(old, old + "\n        scrubPlaintextSecrets(context)", 1)
+
+              f.write_text(s)
+
+          assert "Bearer ${tokens.accessToken}" not in f.read_text()
+          assert "secretEnvKey" in f.read_text()
+
+          # Dynamic registration identity: not nanomuse.cn, not the nanoMuse name.
+          g = conn_dir / "McpAuthDiscovery.kt"
+          t = g.read_text()
+          if "nanomuse.cn" in t:
+              t = t.replace('private const val CLIENT_NAME = "nanoMuse"', 'private const val CLIENT_NAME = "Personal Agent"', 1)
+              t = t.replace('    private const val CLIENT_URI = "https://nanomuse.cn"\n', "", 1)
+              t = t.replace('            .put("client_uri", CLIENT_URI)\n', "", 1)
+              g.write_text(t)
+          assert "nanomuse.cn" not in g.read_text()
+          print("connector secrets patch ok")
+          print('v34 patch ok')
           PY
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
@@ -103,13 +565,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build APK v33
+      - name: Build APK v34
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-33-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-34-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-33-debug.apk
+          path: agent-computer-34-debug.apk
