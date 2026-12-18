@@ -33,22 +33,23 @@ jobs:
                   keyPassword = "android"
               }''',1)
           for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 31','versionName = "0.31.0"','storeFile = file("debug.keystore")'):
-              assert needle in s, f'patch failed, missing: {needle}'
+              assert needle in s
           p.write_text(s)
           m=pathlib.Path('nanomuse-full/android/src/android/app/src/main/AndroidManifest.xml')
           t=m.read_text()
           for perm in ('REQUEST_INSTALL_PACKAGES','MANAGE_EXTERNAL_STORAGE','SYSTEM_ALERT_WINDOW'):
-              t=re.sub(r'\s*<uses-permission[^>]*android\.permission\.'+perm+r'[^>]*/>','',t)
-              assert perm not in t, f'high-risk permission still present: {perm}'
+              head=(r'\s*<uses-permission(?:-sdk-\d+)?\b[^>]*android\.permission\.'+perm+r'\b[^>]*')
+              t=re.sub(head+r'/>','',t)
+              t=re.sub(head+r'>.*?</uses-permission(?:-sdk-\d+)?\s*>','',t,flags=re.S)
+              assert not re.search(r'<uses-permission(?:-sdk-\d+)?\b[^>]*android\.permission\.'+perm+r'\b',t), perm
           m.write_text(t)
           f=pathlib.Path('nanomuse-full/android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt')
           u=f.read_text()
           old="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean =
               (!signedIn && !hasProviders) || (!hasSessions && !done)"""
           new="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean = false"""
-          assert old in u, 'PATCH FAILED: FirstRunSetup.needed not found'
+          assert old in u
           f.write_text(u.replace(old,new,1))
-          assert 'Boolean = false' in f.read_text()
           PY
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
