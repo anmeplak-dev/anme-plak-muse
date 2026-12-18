@@ -203,7 +203,24 @@ public class MainActivity extends Activity {
         gitBtn.setOnClickListener(v -> startTask(this::setupGit));
         root.addView(gitBtn);
 
-        say("Agent Computer - Stage 6 (v13): brain + computer + Git");
+        Button commitBtn = new Button(this);
+        commitBtn.setText("حفظ الشغل بـGit (Commit)");
+        commitBtn.setOnClickListener(v -> startTask(this::gitCommit));
+        root.addView(commitBtn);
+
+        EditText ghInput = new EditText(this);
+        ghInput.setHint("GitHub owner/repo (مثال anmeplak-dev/anme-plak-muse)");
+        ghInput.setSingleLine(true);
+        root.addView(ghInput);
+        Button ghBtn = new Button(this);
+        ghBtn.setText("ربط GitHub (Remote + Pull)");
+        ghBtn.setOnClickListener(v -> {
+            String repo = ghInput.getText().toString().trim();
+            startTask(() -> linkGitHub(repo));
+        });
+        root.addView(ghBtn);
+
+        say("Agent Computer - Stage 6 (v14): brain + computer + Git + GitHub");
         refreshStatus();
     }
 
@@ -425,6 +442,36 @@ public class MainActivity extends Activity {
             + "&& git config user.name agent && git config user.email agent@local "
             + "&& git status --short --branch");
         say("Git ready (Git جاهز داخل حاسوب الوكيل)");
+    }
+
+    /** Stage 6: save workspace work as a Git commit. */
+    private void gitCommit() throws Exception {
+        if (!envExists()) { say("Download Alpine first."); return; }
+        if (!approve("Git commit (حفظ الشغل؟)",
+                "git add -A و commit داخل /root/workspace")) {
+            say("User denied commit."); return;
+        }
+        runCommand("cd /root/workspace && git add -A && "
+            + "(git diff --cached --quiet && echo 'nothing to commit' "
+            + "|| git commit -m 'agent save') && git log --oneline -3");
+        say("Saved with Git (انحفظ الشغل)");
+    }
+
+    /** Stage 6: link workspace to a GitHub repo and pull. */
+    private void linkGitHub(String repo) throws Exception {
+        if (!envExists()) { say("Download Alpine first."); return; }
+        if (!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) {
+            say("اكتب owner/repo صح"); return;
+        }
+        if (!approve("Link GitHub (ربط GitHub؟)",
+                "ربط /root/workspace بـ https://github.com/" + repo + " وسحب آخر نسخة")) {
+            say("User denied GitHub link."); return;
+        }
+        runCommand("cd /root/workspace && "
+            + "(git remote remove origin 2>/dev/null; true) && "
+            + "git remote add origin https://github.com/" + repo + ".git && "
+            + "git remote -v && git pull origin HEAD --allow-unrelated-histories || true");
+        say("GitHub linked (انربط GitHub)");
     }
 
     private void runCommand(String cmd) throws Exception {
