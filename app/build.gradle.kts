@@ -14,8 +14,8 @@ android {
         applicationId = "dev.anmeplak.agent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 13
+        versionName = "0.13.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {
@@ -29,4 +29,4 @@ android {
     buildTypes { release { isMinifyEnabled = false } }
     packaging { jniLibs { useLegacyPackaging = true } }
 }
-base { archivesName.set("agent-computer-12") }
+base { archivesName.set("agent-computer-13") }
