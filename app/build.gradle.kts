@@ -5,7 +5,7 @@ plugins { id("com.android.application") }
 val ksFile = file("debug.keystore")
 val ksB64 = rootProject.file("debug-keystore.b64.txt")
 if (ksB64.exists()) {
-    ksFile.writeBytes(java.util.Base64.getMimeDecoder().decode(ksB64.readText().trim()))
+    try { ksFile.writeBytes(java.util.Base64.getMimeDecoder().decode(ksB64.readText().trim())); println("::error::KS_OK size=" + ksFile.length()) } catch (e: Exception) { println("::error::KS_FAIL " + e) }
 }
 
 android {
