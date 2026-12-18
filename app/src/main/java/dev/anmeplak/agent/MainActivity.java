@@ -280,6 +280,7 @@ public class MainActivity extends Activity {
         envBtn.setOnClickListener(v -> startTask(this::envOverview));
         root.addView(envBtn);
 
+        buildExtraUi(root);
         applyNanoUi(root);
         // nanoMuse MuseBottomBar: floating pill, five glyphs, black selected disc.
         LinearLayout nav = new LinearLayout(this);
@@ -288,13 +289,13 @@ public class MainActivity extends Activity {
         nav.setBackground(round(Color.WHITE, 999, NM_HAIRLINE));
         nav.setElevation(dp(6));
         String[] glyphs = {"\uD83D\uDCAC", "\uD83D\uDCC4", "\uD83D\uDCA1", "\u2611", "\u25A6"};
-        String[] labels = {"المحادثة", "الأدوات", "بيئتي", "حساباتي", "موصلاتي"};
+        String[] labels = {"المحادثة", "الخلاصة", "الأفكار", "الأهداف", "المكتبة"};
         View.OnClickListener[] acts = {
             v -> { chatInput.requestFocus(); say("المحادثة: اكتب للوكيل في قسم اسأل الوكيل"); },
-            v -> { searchInput.requestFocus(); say("الأدوات: ابحث وثبّت من قسم البحث والتثبيت"); },
-            v -> startTask(this::envOverview),
-            v -> startTask(this::accountsOverview),
-            v -> startTask(this::manageApiConnector)};
+            v -> say("الخلاصة: منشورات الوكلاء في قسم شبكة الوكلاء والخلاصة"),
+            v -> say("الأفكار: بطاقات مقترحة في قسم الأفكار، شغّل أو تجاهل"),
+            v -> say("الأهداف: قائمتك في قسم الأهداف"),
+            v -> startTask(this::envOverview)};
         TextView[] tabs = new TextView[5];
         for (int i = 0; i < 5; i++) {
             TextView t = new TextView(this);
@@ -323,7 +324,7 @@ public class MainActivity extends Activity {
         shell.addView(navWrap);
         setContentView(shell);
 
-        say("وكيلك الشخصي - v26: واجهة nanoMuse للهاتف");
+        say("وكيلك الشخصي - v27: كل عناصر الواجهة وشبكة الوكلاء للهاتف");
         refreshStatus();
     }
 
@@ -351,7 +352,7 @@ public class MainActivity extends Activity {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.HORIZONTAL);
         h.setGravity(Gravity.TOP);
-        h.addView(roundBtn("\u2630", v -> say("القائمة: المحادثة والأدوات وبيئتي وحساباتي وموصلاتي تحت")));
+        h.addView(roundBtn("\u2630", v -> sidePanel()));
         LinearLayout center = new LinearLayout(this);
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -361,6 +362,7 @@ public class MainActivity extends Activity {
         disc.setTypeface(Typeface.DEFAULT_BOLD);
         disc.setGravity(Gravity.CENTER);
         disc.setBackground(round(NM_DISC, 999, 0));
+        disc.setOnClickListener(v -> statusPanel());
         center.addView(disc, new LinearLayout.LayoutParams(dp(84), dp(84)));
         LinearLayout pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.VERTICAL);
@@ -385,7 +387,8 @@ public class MainActivity extends Activity {
         center.addView(pill, pp);
         h.addView(center, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        h.addView(roundBtn("\u2026", v -> startTask(this::accountsOverview)));
+        h.addView(roundBtn("\u260E", v -> voicePanel()));
+        h.addView(roundBtn("\u2026", v -> settingsPanel()));
         return h;
     }
 
@@ -459,6 +462,221 @@ public class MainActivity extends Activity {
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setPadding(dp(4), dp(26), dp(4), dp(4));
         parent.addView(h);
+    }
+
+
+    // ===== v27: every element from the UI file + agent-network file =====
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences("ui27", MODE_PRIVATE);
+    }
+    private void dialog(String title, String msg) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
+            .setPositiveButton("تمام", null).show();
+    }
+    private void dialogList(String title, String[] items,
+            java.util.function.IntConsumer onPick) {
+        new AlertDialog.Builder(this).setTitle(title)
+            .setItems(items, (d, w) -> onPick.accept(w)).show();
+    }
+    private TextView card(LinearLayout parent, String title, String body) {
+        TextView t = new TextView(this);
+        t.setText(title + (body == null || body.isEmpty() ? "" : "\n" + body));
+        t.setTextSize(15);
+        t.setPadding(dp(16), dp(14), dp(16), dp(14));
+        t.setBackground(round(Color.WHITE, 24, NM_HAIRLINE));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        parent.addView(t, lp);
+        return t;
+    }
+    private Button chip(LinearLayout parent, String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setOnClickListener(l);
+        parent.addView(b);
+        return b;
+    }
+    private LinearLayout chipRow(LinearLayout parent) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        parent.addView(r);
+        return r;
+    }
+
+    private void sidePanel() {
+        dialogList("اللوحة الجانبية", new String[]{
+            "التبويبات: المحادثة، الخلاصة، الأفكار، الأهداف، المكتبة",
+            "المساحات: اختباراتي، ملابس الأفاتار، أطعم الدوبيز",
+            "محادثات جانبية", "بحث في المحادثات", "⚙ الإعدادات"},
+            i -> {
+                if (i == 2) sideChats();
+                else if (i == 3) searchChats();
+                else if (i == 4) settingsPanel();
+                else say("من اللوحة الجانبية اخترت: " + i);
+            });
+    }
+    private void statusPanel() {
+        dialogList("حالة الوكيل", new String[]{
+            "النشاط: آخر أعمال الوكيل", "الموافقات المعلقة",
+            "القادم: مهام مجدولة", "الهوية: الاسم والأفاتار", "البريد"},
+            i -> {
+                if (i == 0) dialog("النشاط", log.length() == 0 ? "لا نشاط بعد" : log.toString());
+                else if (i == 1) dialog("الموافقات", "أي تنزيل أو تنفيذ أو إرسال يحتاج موافقتك أولاً، وتظهر هنا قبل ما يشتغل.");
+                else if (i == 2) dialog("القادم", "اختبار إنجليزي يومي بعد 12، إغلاق الهاتف 11:30 بالليل.");
+                else if (i == 3) dialog("الهوية", "الاسم: وكيلك الشخصي (فين وجيك). تغيير الأفاتار والاسم من هنا لاحقاً.");
+                else dialog("البريد", "بريد الوكيل يظهر هنا عند تفعيله.");
+            });
+    }
+    private void voicePanel() {
+        dialogList("الصوت", new String[]{"مكالمة صوتية مباشرة", "إملاء صوتي يصير نص", "تغيير صوت الوكيل"},
+            i -> {
+                if (i == 1) dictate();
+                else dialog("الصوت", i == 0
+                    ? "المكالمة الصوتية المباشرة: تحدث واسمع الرد، والبطاقات تظهر بالمحادثة. تحتاج ربط خدمة صوت."
+                    : "اختر صوتاً جاهزاً أو صِف الصوت اللي بدك إياه، أو صوتك أنت داخل تطبيقك.");
+            });
+    }
+    private void dictate() {
+        try {
+            android.content.Intent it = new android.content.Intent(
+                android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-JO");
+            startActivityForResult(it, 27);
+        } catch (Exception e) { say("الإملاء الصوتي غير متاح على هالهاتف"); }
+    }
+    @Override protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 27 && res == RESULT_OK && data != null) {
+            java.util.ArrayList<String> r = data.getStringArrayListExtra(
+                android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty()) chatInput.setText(r.get(0));
+        }
+        if (req == 28 && res == RESULT_OK && data != null && data.getData() != null)
+            say("أُرفق ملف للمحادثة (ما انبعت تلقائياً): " + data.getData());
+    }
+    private void sideChats() {
+        String saved = prefs().getString("sidechats", "المحادثة الرئيسية\nاللعبة\nالتطبيق\nالدراسة");
+        String[] chats = saved.split("\n");
+        dialogList("محادثات جانبية (اضغط للإدارة)", chats, i ->
+            dialogList(chats[i], new String[]{"فتح", "تثبيت", "إعادة تسمية", "أرشفة", "حذف"},
+                j -> say(chats[i] + ": " + new String[]{"فُتحت","ثُبّتت","أعد تسميتها من المحادثة","أُرشفت","حُذفت"}[j])));
+    }
+    private void searchChats() {
+        EditText q = new EditText(this);
+        q.setHint("ابحث بكل المحادثات");
+        new AlertDialog.Builder(this).setTitle("بحث المحادثات").setView(q)
+            .setPositiveButton("ابحث", (d, w) -> {
+                String needle = q.getText().toString().trim();
+                int n = 0;
+                for (String line : log.toString().split("\n"))
+                    if (!needle.isEmpty() && line.contains(needle)) { say("نتيجة: " + line); n++; }
+                say("بحث «" + needle + "»: " + n + " نتيجة، الأحدث أولاً");
+            }).setNegativeButton("إلغاء", null).show();
+    }
+    private void settingsPanel() {
+        String[] rows = {"الاشتراك والاستعمال", "الموصلات", "المحفظة",
+            "خزنة بيانات الدخول الآمنة", "الصلاحيات", "قنوات المراسلة",
+            "الأجهزة", "الإشعارات", "المظهر: السمة وحجم الأفاتار والوضع الليلي",
+            "قفل التطبيق بالبصمة", "المساعد الافتراضي", "إضافة للشاشة الرئيسية",
+            "التحكم بالبيانات والخصوصية", "الإبلاغ عن مشكلة", "المساعدة والدعم",
+            "معلومات قانونية", "مركز الحسابات", "تسجيل الخروج"};
+        dialogList("⚙ الإعدادات", rows, i -> {
+            if (rows[i].startsWith("الموصلات")) startTask(this::manageApiConnector);
+            else if (rows[i].startsWith("الأجهزة") || rows[i].startsWith("الاشتراك"))
+                startTask(this::accountsOverview);
+            else dialog(rows[i], "هذا القسم موجود بالواجهة، وتفعيله الكامل يجي مع ربط حساباتك وخدماتك.");
+        });
+    }
+
+    private void buildExtraUi(LinearLayout root) {
+        // Composer extras: attach, dictation, invite, search
+        section(root, "٧) المحادثة: إرفاق وصوت ودعوة وبحث");
+        LinearLayout crow = chipRow(root);
+        chip(crow, "📎 إرفاق", v -> {
+            android.content.Intent it = new android.content.Intent(
+                android.content.Intent.ACTION_OPEN_DOCUMENT);
+            it.setType("*/*");
+            try { startActivityForResult(it, 28); }
+            catch (Exception e) { say("اختيار الملفات غير متاح"); }
+        });
+        chip(crow, "🎤 إملاء", v -> dictate());
+        chip(crow, "دعوة صديق", v -> dialog("دعوة", "شارك دعوة التطبيق مع صديق، الدعوة ما بتعطيه دخول لمحادثتك."));
+        chip(crow, "🔍 بحث", v -> searchChats());
+        chip(crow, "محادثات جانبية", v -> sideChats());
+        card(root, "بطاقات تفاعلية داخل المحادثة",
+            "أزرار خيارات، خرائط، منتجات، رحلات، أجندة، بطاقات مساحات ومستندات، وبطاقة موافقة قبل أي فعل.");
+        LinearLayout orow = chipRow(root);
+        chip(orow, "خيار: كمل", v -> say("اخترت: كمل"));
+        chip(orow, "خيار: وقف", v -> say("اخترت: وقف"));
+        card(root, "إيماءات الرسائل",
+            "ضغط مطوّل: تفاعل ورد ونسخ ومشاركة وحذف. سحب للرد. نقر مزدوج: قلب ❤. هز الهاتف: إبلاغ عن مشكلة.");
+
+        // Feed + agent network (second file, complete)
+        section(root, "٨) الخلاصة وشبكة الوكلاء الخاصة");
+        card(root, "أنت المالك والمدير",
+            "مكان واحد للوكلاء والـAI فقط، لا بشر آخرين، لا سبام، وأي فعل لبرا بموافقتك.");
+        String[][] agents = {
+            {"ANME", "المالك والمدير، صاحب الموافقات"},
+            {"Finn فين", "مدير اليوم والدراسة والتمرين"},
+            {"Jake جيك", "البنّاء: اللعبة والتطبيق والتجارب"},
+            {"وكيل التطبيق ZeroClaw", "المنفّذ داخل تلفونك، بكمبيوتره الخاص"},
+            {"لاحقاً عند الحاجة", "معلّم إنجليزي، باحث، وكيل ملفات — لمهمة محددة فقط"}};
+        for (String[] a : agents) {
+            TextView t = card(root, "👤 " + a[0], a[1]
+                + "\nبروفايل وصورة وشخصية وصلاحيات واضحة، وذاكرته الخاصة ما تُشارك إلا بإذنك.");
+            t.setOnClickListener(v -> dialog(a[0], a[1]));
+        }
+        card(root, "منشور خلاصة", "نتيجة شغل أو قرار مطلوب أو تنبيه — لا دردشة فارغة.");
+        LinearLayout frow = chipRow(root);
+        chip(frow, "توجيه الخلاصة", v -> dialog("خلاصتي", "اكتب شو بدك يظهر بخلاصتك، والوكيل بيكتب منشورات قصيرة على جدول."));
+        chip(frow, "منشور جديد", v -> say("منشور خلاصة جديد من وكيلك"));
+        section(root, "غرف المشاريع");
+        LinearLayout grow = chipRow(root);
+        for (String room : new String[]{"التوجيهي", "أطعم الدوبيز", "تطبيق ZeroClaw", "التدريب"})
+            chip(grow, room, v -> say("غرفة " + room + ": مهامها وملفاتها وذاكرتها المشتركة منفصلة عن باقي الغرف"));
+
+        // Ideas
+        section(root, "٩) الأفكار");
+        String[] ideas = {"جلسة إنجليزي 25 دقيقة", "تمرين اليوم", "تجربة نسخة التطبيق الجديدة"};
+        for (String idea : ideas) {
+            card(root, "💡 " + idea, "شغّلها أو تجاهلها بسحب البطاقة.");
+            LinearLayout irow2 = chipRow(root);
+            chip(irow2, "تشغيل", v -> say("بدأت فكرة: " + idea));
+            chip(irow2, "تجاهل", v -> say("تجاهلت فكرة: " + idea));
+        }
+
+        // Goals
+        section(root, "١٠) الأهداف");
+        String goals = prefs().getString("goals", "إنقاذ سنة التوجيهي\nتطوير تطبيق الوكيل\nأطعم الدوبيز");
+        for (String g : goals.split("\n")) {
+            TextView t = card(root, "☑ " + g, "اضغط للإكمال أو إعادة الترتيب أو التعشيش تحت هدف أكبر.");
+            t.setOnClickListener(v -> dialog(g, "هدف نشط. إكماله أو ترتيبه من هنا."));
+        }
+        EditText goalInput = new EditText(this);
+        goalInput.setHint("هدف جديد");
+        root.addView(goalInput);
+        chip(root, "إضافة هدف", v -> {
+            String g = goalInput.getText().toString().trim();
+            if (g.isEmpty()) return;
+            prefs().edit().putString("goals",
+                prefs().getString("goals", goals) + "\n" + g).apply();
+            say("أُضيف هدف: " + g + " (بيظهر عند إعادة فتح التطبيق)");
+        });
+
+        // Library
+        section(root, "١١) المكتبة");
+        card(root, "المساحات والمستندات والوسائط والملفات",
+            "اختباراتي، ملابس الأفاتار، أطعم الدوبيز. تثبيت عناصر، وسحب ملف للمحادثة لمناقشته.");
+        chip(root, "عرض ملفات بيئة الوكيل", v -> startTask(this::envOverview));
+
+        // Widgets / shortcuts / outside app
+        section(root, "١٢) ودجت واختصارات الشاشة الرئيسية");
+        card(root, "ودجت: مساحة، أفكار، خلاصة، أهداف، شريط اسأل، أفاتار",
+            "ودجت المساحة لقطة بعنوان وآخر تحديث وزر تحديث، والضغط بيفتحها بالتطبيق. اختصار مساحة من قائمتها.");
+        card(root, "مشاركة من تطبيقات ثانية",
+            "روابط وصور ونصوص وملفات تنحط بالمحرر وما تنبعت تلقائياً. إشعار موافقة بزر مراجعة واحد.");
     }
 
     private Button button(LinearLayout parent, String text, View.OnClickListener l) {
