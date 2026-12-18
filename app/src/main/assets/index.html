@@ -79,6 +79,8 @@ nav button.on svg{fill:#141416}
 .seg{display:flex;background:#efeff2;border-radius:999px;padding:4px;margin:16px 0 14px;overflow-x:auto;scrollbar-width:none}
 .seg button{flex:1;border:0;background:none;padding:9px 12px;border-radius:999px;font:inherit;font-size:14.5px;cursor:pointer;white-space:nowrap}
 .seg button.on{background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.1);font-weight:700}
+.mdbox{width:100%;min-height:180px;border:1px solid var(--line);border-radius:18px;padding:14px;font:15px/1.7 ui-monospace,monospace;direction:rtl;resize:vertical;outline:none;background:#f7f7f9}
+.planrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}.planrow:last-child{border:0}.badge{flex:none;background:#e8f1ff;color:var(--blue);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.badge.done{background:#e4f6ea;color:#178a43}
 .toast{position:absolute;bottom:112px;inset-inline:0;margin:auto;width:fit-content;max-width:90%;background:#141416;color:#fff;padding:10px 20px;border-radius:999px;z-index:50;display:none;font-size:14.5px;text-align:center}
 @media(min-width:700px){.phone{height:92dvh;margin-top:4dvh;border-radius:38px;box-shadow:0 18px 60px rgba(0,0,0,.22)}}
 </style>
@@ -140,7 +142,7 @@ nav button.on svg{fill:#141416}
   </div>
   <div class="card">
     <div class="row"><span class="tile"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>Jake · تطبيق ZeroClaw</h3></div>
-    <p>v28 صارت واجهة ويب مرتبة داخل التطبيق، وكل عناصر الملفين موجودة فيها.</p>
+    <p>v29 أضافت الجزء الأول من خطة nanoMuse: الأساس وذاكرة Markdown.</p>
     <div class="cardfoot"><button onclick="heart(this)"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9Z"/></svg></button>
     <button onclick="go('chat')"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>ناقش</button>
     <span class="grow"></span><button onclick="toast('تفاصيل المنشور')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5v.5"/></svg></button></div>
@@ -204,6 +206,7 @@ nav button.on svg{fill:#141416}
     <div class="lib" onclick="toast('ميثاق اللعبة')"><span class="tile"><svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6z"/><path d="M9 13h6M9 17h6"/></svg></span><b>ميثاق اللعبة</b><span class="mut">مستند</span></div>
     <div class="lib" onclick="native()"><span class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg></span><b>حاسوب الوكيل</b><span class="mut">Alpine + PRoot</span></div>
     <div class="lib" onclick="toast('ZeroClaw')"><span class="tile"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4m-4 9v.5M16 13v.5"/></svg></span><b>ZeroClaw</b><span class="mut">نواة الوكيل</span></div>
+    <div class="lib" onclick="nano(true)"><span class="tile"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6L21 11l-6.5 2L12 19l-2.5-6L3 11l6.5-2L12 3Z"/></svg></span><b>nanoMuse · الجزء 1</b><span class="mut">الأساس والذاكرة</span></div>
   </div>
   <button class="btn blue" style="margin-top:16px" onclick="native()">افتح حاسوب الوكيل</button>
 </section>
@@ -256,6 +259,18 @@ nav button.on svg{fill:#141416}
   <div class="list" id="setlist" style="margin-top:14px;padding:2px 16px"></div>
 </div>
 
+<div class="sheet" id="nano">
+  <div class="row"><b style="font-size:22px" class="grow">nanoMuse · الجزء 1</b>
+  <button class="circle" onclick="nano(false)"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <p class="mut">الأساس والذاكرة: خطة مرتبة جزء جزء، وذاكرة Markdown محلية قابلة للتحرير والحفظ والتصدير. مبني على مشروع nanoMuse مفتوح المصدر بترخيص GPL-3.0-or-later، وبهوية Finn الخاصة.</p>
+  <h2>خطة الأجزاء</h2><div class="list" id="nanoplan" style="padding:2px 16px"></div>
+  <h2>ذاكرتي Markdown</h2>
+  <textarea class="mdbox" id="memorymd" aria-label="ذاكرة Markdown"></textarea>
+  <p class="mut" id="memorymeta"></p>
+  <button class="btn blue" onclick="saveMemory()">احفظ الذاكرة</button>
+  <button class="btn" onclick="exportMemory()">صدّر MEMORY.md</button>
+</div>
+
 <div class="toast" id="toast"></div>
 </div>
 <script>
@@ -280,7 +295,7 @@ function send(){const v=$("inp").value.trim();if(!v)return;$("inp").value="";
  const e=v.replace(/</g,"&lt;");
  $("msgs").innerHTML+=`<p class="msg me">${e}</p><p class="msg">وصلت يا معلم. «${e}» — بنفذها وبأكدلك بالنتيجة.</p>`;
  $("main").scrollTop=1e9}
-let goals=JSON.parse(localStorage.getItem("goals")||'[{"t":"إنقاذ سنة التوجيهي وتنظيم الدراسة","s":"جلستين 25 دقيقة يومياً · إنجليزي أولاً","p":35,"done":false},{"t":"تطوير تطبيق الوكيل الشخصي","s":"واجهة ويب v28 · بعدها التقوية والإطلاق","p":70,"done":false}]');
+let goals=JSON.parse(localStorage.getItem("goals")||'[{"t":"إنقاذ سنة التوجيهي وتنظيم الدراسة","s":"جلستين 25 دقيقة يومياً · إنجليزي أولاً","p":35,"done":false},{"t":"تطوير تطبيق الوكيل الشخصي","s":"خطة nanoMuse جزء جزء · الجزء الأول v29","p":70,"done":false}]');
 function renderGoals(){$("goallist").innerHTML=goals.map((g,i)=>`<div class="card"><div class="row">
 <button class="check ${g.done?'on':''}" onclick="goals[${i}].done=!goals[${i}].done;saveGoals()">${g.done?'✓':''}</button>
 <div class="grow"><b style="${g.done?'text-decoration:line-through':''}">${g.t}</b>
@@ -299,6 +314,15 @@ function segPick(b,k){document.querySelectorAll("#seg button").forEach(x=>x.clas
 $("sheetbody").textContent=segData["النشاط"];
 const sets=["الاشتراك والاستخدام","الموصلات","المحفظة","خزنة بيانات الدخول","الصلاحيات","قنوات المراسلة","الأجهزة","الإشعارات","المظهر","قفل التطبيق","المساعد الافتراضي","إضافة للشاشة الرئيسية","التحكم بالبيانات","الإبلاغ عن مشكلة","المساعدة والدعم","معلومات قانونية","حسابي","تسجيل الخروج"];
 $("setlist").innerHTML=sets.map(s=>`<div class="lrow" onclick="toast('${s}')"><span class="grow">${s}</span><span class="mut">‹</span></div>`).join("");
+function nano(o){$("nano").classList.toggle("on",o)}
+const nanoPlan=["الأساس والذاكرة Markdown","مزودو النماذج والمفاتيح","المتصفح وMCP والمهارات","حاسوب الوكيل المتقدم والأدوات","المزامنة Relay والنسخ الاحتياطي","Hands: الشاشات والأجهزة","قنوات المراسلة والجدولة","الأفاتار والصوت والوسائط","نسخ الويب وسطح المكتب","التقوية والإطلاق ونشر المصدر"];
+$("nanoplan").innerHTML=nanoPlan.map((t,i)=>`<div class="planrow"><span class="badge ${i?'':'done'}">${i?'الجزء '+(i+1):'تم · v29'}</span><span>${t}</span></div>`).join("");
+const defaultMemory="# ذاكرة Finn\n\n- المستخدم: ANME\n- الهدف: وكيل شخصي بهوية Finn/Jake\n- القاعدة: التنزيل والتنفيذ بموافقة ANME أولاً\n";
+$("memorymd").value=localStorage.getItem("memorymd")||defaultMemory;
+function memoryMeta(){$("memorymeta").textContent=$("memorymd").value.trim().split(/\s+/).filter(Boolean).length+" كلمة · محفوظة محلياً على الجهاز"}
+$("memorymd").addEventListener("input",memoryMeta);memoryMeta();
+function saveMemory(){localStorage.setItem("memorymd",$("memorymd").value);memoryMeta();toast("انحفظت الذاكرة")}
+function exportMemory(){saveMemory();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("memorymd").value],{type:"text/markdown"}));a.download="MEMORY.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const q=new URLSearchParams(location.search);if(q.get("tab"))go(q.get("tab"));
 if(q.get("sheet"))sheet(true);if(q.get("drawer"))drawer(true);if(q.get("settings"))settings(true);
 </script>
