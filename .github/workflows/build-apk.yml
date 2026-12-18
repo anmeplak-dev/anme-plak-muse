@@ -12,7 +12,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: nano-muse/nanoMuse
-          ref: 85b5b789
+          ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
       - name: Patch identity, version and fixed signing
@@ -32,6 +32,8 @@ jobs:
                   keyAlias = "androiddebugkey"
                   keyPassword = "android"
               }''',1)
+          for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 30','versionName = "0.30.0"','storeFile = file("debug.keystore")'):
+              assert needle in s, f'patch failed, missing: {needle}'
           p.write_text(s)
           PY
       - uses: actions/setup-java@v4
