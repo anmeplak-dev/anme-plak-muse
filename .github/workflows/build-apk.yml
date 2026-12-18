@@ -19,12 +19,12 @@ jobs:
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
           p=pathlib.Path('nanomuse-full/android/src/android/app/build.gradle.kts')
           s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=s.replace('versionCode = 58','versionCode = 30')
-          s=s.replace('versionName = "1.0.11"','versionName = "0.30.0"')
+          s=s.replace('versionCode = 58','versionCode = 31')
+          s=s.replace('versionName = "1.0.11"','versionName = "0.31.0"')
           s=s.replace('signingConfigs {','''signingConfigs {
               getByName("debug") {
                   storeFile = file("debug.keystore")
@@ -32,9 +32,23 @@ jobs:
                   keyAlias = "androiddebugkey"
                   keyPassword = "android"
               }''',1)
-          for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 30','versionName = "0.30.0"','storeFile = file("debug.keystore")'):
+          for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 31','versionName = "0.31.0"','storeFile = file("debug.keystore")'):
               assert needle in s, f'patch failed, missing: {needle}'
           p.write_text(s)
+          m=pathlib.Path('nanomuse-full/android/src/android/app/src/main/AndroidManifest.xml')
+          t=m.read_text()
+          for perm in ('REQUEST_INSTALL_PACKAGES','MANAGE_EXTERNAL_STORAGE','SYSTEM_ALERT_WINDOW'):
+              t=re.sub(r'\s*<uses-permission[^>]*android\.permission\.'+perm+r'[^>]*/>','',t)
+              assert perm not in t, f'high-risk permission still present: {perm}'
+          m.write_text(t)
+          f=pathlib.Path('nanomuse-full/android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt')
+          u=f.read_text()
+          old="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean =
+              (!signedIn && !hasProviders) || (!hasSessions && !done)"""
+          new="""    fun needed(signedIn: Boolean, hasProviders: Boolean, hasSessions: Boolean, done: Boolean): Boolean = false"""
+          assert old in u, 'PATCH FAILED: FirstRunSetup.needed not found'
+          f.write_text(u.replace(old,new,1))
+          assert 'Boolean = false' in f.read_text()
           PY
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
@@ -52,13 +66,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build full nanoMuse APK v30
+      - name: Build full nanoMuse APK v31
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-30-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-31-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-30-debug.apk
+          path: agent-computer-31-debug.apk
