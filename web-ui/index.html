@@ -459,10 +459,7 @@ function attach(){const i=document.createElement("input");i.type="file";i.onchan
 function dictate(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R)return toast("الإملاء غير متاح بهالمتصفح");
  const r=new R();r.lang="ar-JO";r.onresult=e=>{$("inp").value=e.results[0][0].transcript};r.start();toast("احكي…")}
-function send(){if(!$("msgs"))return;const v=$("inp").value.trim();if(!v)return;$("inp").value="";
- const e=__escHTML(v);
- $("msgs").innerHTML+=`<p class="chatmsg me">${e}</p><p class="chatmsg">وصلت. «${e}» — بنفذها وبأكدلك بالنتيجة.</p>`;
- $("main").scrollTop=1e9}
+function send(){const v=$("inp").value.trim();if(window.AgentBridge&&AgentBridge.openNative){AgentBridge.openNative("chat");return}toast("المحادثة الحقيقية بتفتح من داخل التطبيق")}
 let goals=__safeJSONParse(localStorage.getItem("goals")||'[]')||[];
 function renderGoals(){}
 function saveGoals(){localStorage.setItem("goals",JSON.stringify(goals))}

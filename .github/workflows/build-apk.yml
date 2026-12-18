@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v32 new UI, protections, identity, signing
+      - name: Patch v33 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 32',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.32.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 33',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.33.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 32','versionName = "0.32.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 33','versionName = "0.33.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)
@@ -62,7 +62,7 @@ jobs:
           if 'featureRoute' not in s:
               routes={"chat":"sessions","models":"nanomuse/models","providers":"providers","memory":"memory","soul":"soul","skills":"skills","sandbox":"terminal","files":"file_browser","sysfiles":"nanomuse/system_files","env":"env_vars","browser":"mcp","connectors":"nanomuse/connectors","channels":"nanomuse/hands","sync":"nanomuse/hands","computers":"nanomuse/computers","network":"nanomuse_network","coding":"nanomuse/coding","media":"nanomuse/media","avatar":"nanomuse/avatar","profile":"nanomuse/profile","scheduled":"scheduled_tasks","storage":"storage","rootfs":"rootfs_management","mounted":"mounted_folders","shared":"shared_folders","backup":"backup","guard":"nanomuse_lock_settings","permissions":"permissions","account":"nanomuse/cloud/account","data":"nanomuse_data_controls","appearance":"appearance","background":"background","usage":"usage_stats","logs":"logs","announcements":"nm_announcements","about":"about","settings":"settings"}
               cases=chr(10).join('        "%s" -> "%s"'%(k,v) for k,v in routes.items())
-              helper=(chr(10)+'    // v32: web UI feature keys mapped to real native routes.'+chr(10)
+              helper=(chr(10)+'    // v33: web UI feature keys mapped to real native routes.'+chr(10)
                   +'    private fun featureRoute(feature: String): String = when (feature) {'+chr(10)
                   +cases+chr(10)+'        else -> "settings"'+chr(10)+'    }'+chr(10)+chr(10)
                   +'    private fun handleDeepLink(uri: Uri?) {')
@@ -85,7 +85,7 @@ jobs:
               assert old2 in s; s=s.replace(old2,new2,1)
               ma.write_text(s)
           assert 'featureRoute' in ma.read_text()
-          print('v32 patch ok')
+          print('v33 patch ok')
           PY
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
@@ -103,13 +103,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build APK v32
+      - name: Build APK v33
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-32-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-33-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-32-debug.apk
+          path: agent-computer-33-debug.apk
