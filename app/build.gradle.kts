@@ -4,8 +4,8 @@ plugins { id("com.android.application") }
 // build is signed with the same key and updates install over the old version.
 val ksFile = file("debug.keystore")
 val ksB64 = rootProject.file("debug-keystore.b64.txt")
-if (!ksFile.exists() && ksB64.exists()) {
-    ksFile.writeBytes(java.util.Base64.getMimeDecoder().decode(ksB64.readText()))
+if (ksB64.exists()) {
+    ksFile.writeBytes(java.util.Base64.getMimeDecoder().decode(ksB64.readText().trim()))
 }
 
 android {
@@ -21,14 +21,17 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {
-        getByName("debug") {
+        create("stable") {
             storeFile = ksFile
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("stable") }
+        release { isMinifyEnabled = false }
+    }
     packaging { jniLibs { useLegacyPackaging = true } }
 }
 
