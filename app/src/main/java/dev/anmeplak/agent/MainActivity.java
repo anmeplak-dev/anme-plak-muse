@@ -208,7 +208,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 900));
         ScrollView outer = new ScrollView(this);
         outer.addView(root);
-        setContentView(outer);
 
         section(root, "٦) Git و GitHub والموصلات");
         Button gitBtn = new Button(this);
@@ -277,7 +276,23 @@ public class MainActivity extends Activity {
         envBtn.setOnClickListener(v -> startTask(this::envOverview));
         root.addView(envBtn);
 
-        say("وكيلك الشخصي - المرحلة 7 (v22): واجهة مرتبة بأقسام عربية");
+        // v23 (one UI part): bottom navigation, functional, app's own identity.
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setPadding(8, 8, 8, 8);
+        button(nav, "المحادثة", v -> { chatInput.requestFocus(); say("المحادثة: اكتب للوكيل في قسم اسأل الوكيل"); });
+        button(nav, "الأدوات", v -> { searchInput.requestFocus(); say("الأدوات: ابحث وثبّت من قسم البحث والتثبيت"); });
+        button(nav, "بيئتي", v -> startTask(this::envOverview));
+        button(nav, "حساباتي", v -> startTask(this::accountsOverview));
+        button(nav, "موصلاتي", v -> startTask(this::manageApiConnector));
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.addView(outer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        shell.addView(nav);
+        setContentView(shell);
+
+        say("وكيلك الشخصي - المرحلة 7 (v23): شريط تنقّل سفلي");
         refreshStatus();
     }
 
