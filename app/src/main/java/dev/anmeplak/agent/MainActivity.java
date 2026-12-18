@@ -233,7 +233,26 @@ public class MainActivity extends Activity {
         });
         root.addView(cloneBtn);
 
-        say("Agent Computer - Stage 6 (v16): brain + computer + Git + GitHub Clone");
+        EditText apiUrlInput = new EditText(this);
+        apiUrlInput.setHint("API connector URL (https://...)");
+        apiUrlInput.setSingleLine(true);
+        root.addView(apiUrlInput);
+        EditText apiKeyInput = new EditText(this);
+        apiKeyInput.setHint("API key (optional, stored privately)");
+        apiKeyInput.setSingleLine(true);
+        apiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        root.addView(apiKeyInput);
+        Button apiBtn = new Button(this);
+        apiBtn.setText("موصل API (حفظ واختبار)");
+        apiBtn.setOnClickListener(v -> {
+            String url = apiUrlInput.getText().toString().trim();
+            String key = apiKeyInput.getText().toString().trim();
+            startTask(() -> saveAndTestApi(url, key));
+        });
+        root.addView(apiBtn);
+
+        say("Agent Computer - Stage 6 (v17): brain + computer + Git + API connector");
         refreshStatus();
     }
 
@@ -516,6 +535,35 @@ public class MainActivity extends Activity {
             + "|| git clone --depth 1 https://github.com/" + repo + ".git " + name + ") "
             + "&& cd " + name + " && git log --oneline -1 && ls | head -20");
         say("Cloned (اننسخ المستودع داخل حاسوب الوكيل)");
+    }
+
+    /** Stage 6: generic API connector, key kept in private prefs, never logged. */
+    private void saveAndTestApi(String url, String key) throws Exception {
+        if (!url.startsWith("https://")) {
+            say("API URL must start with https://"); return;
+        }
+        if (!approve("API connector (ربط موصل API؟)",
+                "حفظ الرابط والمفتاح خاصاً داخل التطبيق واختبار GET على " + url)) {
+            say("User denied API connector."); return;
+        }
+        getSharedPreferences("connectors", MODE_PRIVATE).edit()
+                .putString("api_url", url).putString("api_key", key).apply();
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000); c.setReadTimeout(15000);
+        c.setRequestProperty("Accept", "application/json");
+        if (!key.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + key);
+        int code = c.getResponseCode();
+        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        String body = "";
+        if (in != null) {
+            BufferedReader r = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(); String line;
+            while ((line = r.readLine()) != null && sb.length() < 300) sb.append(line);
+            body = sb.toString();
+        }
+        say("API connector saved. Test HTTP " + code
+                + (body.isEmpty() ? "" : ": " + body.substring(0, Math.min(300, body.length()))));
     }
 
     private void runCommand(String cmd) throws Exception {
