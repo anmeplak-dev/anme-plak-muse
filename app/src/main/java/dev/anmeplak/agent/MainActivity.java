@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         scroll = new ScrollView(this);
         scroll.addView(tv);
         root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 900));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(260)));
         ScrollView outer = new ScrollView(this);
         outer.addView(root);
 
@@ -302,6 +302,8 @@ public class MainActivity extends Activity {
             t.setGravity(Gravity.CENTER);
             t.setTextSize(11);
             t.setPadding(0, dp(6), 0, dp(6));
+            t.setMinHeight(dp(52));
+            t.setMaxLines(2);
             final int idx = i;
             t.setOnClickListener(v -> { selectTab(tabs, idx); acts[idx].onClick(v); });
             tabs[i] = t;
@@ -321,7 +323,7 @@ public class MainActivity extends Activity {
         shell.addView(navWrap);
         setContentView(shell);
 
-        say("وكيلك الشخصي - v25: واجهة nanoMuse");
+        say("وكيلك الشخصي - v26: واجهة nanoMuse للهاتف");
         refreshStatus();
     }
 
@@ -415,7 +417,8 @@ public class MainActivity extends Activity {
             b.setTextSize(15);
             b.setTextColor(primary ? Color.WHITE : Color.BLACK);
             b.setBackground(round(primary ? NM_ACTION : NM_FILL, 999, 0));
-            b.setPadding(dp(14), dp(10), dp(14), dp(10));
+            b.setPadding(dp(14), dp(12), dp(14), dp(12));
+            b.setMinHeight(dp(52));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(6);
@@ -433,6 +436,7 @@ public class MainActivity extends Activity {
             e.setHintTextColor(NM_GREY);
             e.setBackground(round(v == chatInput ? NM_BUBBLE : Color.WHITE, 24, NM_HAIRLINE));
             e.setPadding(dp(16), dp(12), dp(16), dp(12));
+            e.setMinHeight(dp(52));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
