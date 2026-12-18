@@ -251,8 +251,12 @@ public class MainActivity extends Activity {
             startTask(() -> saveAndTestApi(url, key));
         });
         root.addView(apiBtn);
+        Button apiManageBtn = new Button(this);
+        apiManageBtn.setText("موصلاتي (عرض وحذف موصل API)");
+        apiManageBtn.setOnClickListener(v -> startTask(this::manageApiConnector));
+        root.addView(apiManageBtn);
 
-        say("Agent Computer - Stage 6 (v18): brain + computer + Git + API connector used by brain");
+        say("Agent Computer - Stage 6 (v19): brain + computer + Git + API connector management");
         refreshStatus();
     }
 
@@ -614,6 +618,23 @@ public class MainActivity extends Activity {
         }
         say("API connector saved. Test HTTP " + code
                 + (body.isEmpty() ? "" : ": " + body.substring(0, Math.min(300, body.length()))));
+    }
+
+    /** Stage 6 v19: show saved API connector (URL only, never key) and delete it with approval. */
+    private void manageApiConnector() throws Exception {
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("connectors", MODE_PRIVATE);
+        String base = prefs.getString("api_url", "");
+        if (base == null || base.isEmpty()) {
+            say("لا يوجد موصل API محفوظ بعد."); return;
+        }
+        say("موصل API المحفوظ: " + base + " (المفتاح محفوظ خاصاً ولا يظهر)");
+        if (!approve("Delete API connector (حذف موصل API؟)",
+                "حذف الرابط والمفتاح المحفوظين نهائياً من التطبيق؟")) {
+            say("بقي الموصل كما هو."); return;
+        }
+        prefs.edit().remove("api_url").remove("api_key").apply();
+        say("انحذف موصل API.");
     }
 
     private void runCommand(String cmd) throws Exception {
