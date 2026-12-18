@@ -255,8 +255,12 @@ public class MainActivity extends Activity {
         apiManageBtn.setText("موصلاتي (عرض وحذف موصل API)");
         apiManageBtn.setOnClickListener(v -> startTask(this::manageApiConnector));
         root.addView(apiManageBtn);
+        Button accountsBtn = new Button(this);
+        accountsBtn.setText("حساباتي (عرض الحسابات والموصلات)");
+        accountsBtn.setOnClickListener(v -> startTask(this::accountsOverview));
+        root.addView(accountsBtn);
 
-        say("Agent Computer - Stage 6 (v19): brain + computer + Git + API connector management");
+        say("Agent Computer - Stage 6 (v20): brain + computer + Git + accounts overview");
         refreshStatus();
     }
 
@@ -635,6 +639,22 @@ public class MainActivity extends Activity {
         }
         prefs.edit().remove("api_url").remove("api_key").apply();
         say("انحذف موصل API.");
+    }
+
+    /** Stage 6 v20: accounts overview, never shows any key. */
+    private void accountsOverview() {
+        android.content.SharedPreferences brain =
+                getSharedPreferences("brain", MODE_PRIVATE);
+        String model = brain.getString("selected_model", "");
+        boolean hasKey = !brain.getString("openrouter_key", "").trim().isEmpty();
+        android.content.SharedPreferences conn =
+                getSharedPreferences("connectors", MODE_PRIVATE);
+        String api = conn.getString("api_url", "");
+        say("حساباتي:");
+        say("- OpenRouter: " + (hasKey ? "مفتاح محفوظ خاصاً" : "لا مفتاح بعد")
+                + (model == null || model.isEmpty() ? "" : " | النموذج: " + model));
+        say("- موصل API: " + (api == null || api.isEmpty() ? "لا موصل محفوظ" : api));
+        say("- Git/GitHub: من أزرار Git بالأسفل، والمفاتيح لا تظهر أبداً.");
     }
 
     private void runCommand(String cmd) throws Exception {
