@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -167,7 +168,7 @@ public class MainActivity extends Activity {
         askBtn.setText("Ask (اسأل)");
         askBtn.setOnClickListener(v -> {
             String q = chatInput.getText().toString().trim();
-            if (!q.isEmpty()) startTask(() -> brain.ask(q, this::say));
+            if (!q.isEmpty()) startTask(() -> agentLoop(q));
         });
         root.addView(askBtn);
 
@@ -197,7 +198,7 @@ public class MainActivity extends Activity {
         outer.addView(root);
         setContentView(outer);
 
-        say("Agent Computer - Stage 5 (v10): brain");
+        say("Agent Computer - Stage 5 (v11): brain + computer");
         refreshStatus();
     }
 
@@ -301,6 +302,112 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /** Stage 5+: brain connected to computer. Model proposes one JSON
+     *  action per step; run/install need explicit user approval. */
+    private void agentLoop(String question) throws Exception {
+        JSONArray msgs = new JSONArray();
+        msgs.put(new JSONObject().put("role", "system").put("content",
+            "أنت وكيل ذكي لديك حاسوب Alpine Linux خاص داخل تطبيق المستخدم. "
+            + "مساحة عملك /root/workspace. رد فقط بكائن JSON واحد بلا أي نص آخر، "
+            + "أحد هذه الأشكال: "
+            + "{\"action\":\"run\",\"command\":\"...\",\"why\":\"سبب بالعربية\"} أو "
+            + "{\"action\":\"search\",\"query\":\"...\",\"why\":\"...\"} أو "
+            + "{\"action\":\"install\",\"repo\":\"owner/repo\",\"why\":\"...\"} أو "
+            + "{\"action\":\"answer\",\"text\":\"إجابة نهائية بالعربية\"} . "
+            + "نفّذ خطوة واحدة ثم انتظر النتيجة. تحقق من عملك بأمر قبل الإجابة النهائية. "
+            + "لا تطلب أسراراً ولا مفاتيح أبداً."));
+        msgs.put(new JSONObject().put("role", "user").put("content", question));
+        say("=== Agent task (مهمة الوكيل) ===");
+        for (int step = 1; step <= 4; step++) {
+            String reply = brain.askMessages(msgs, this::say);
+            if (reply == null) return;
+            JSONObject act = parseAction(reply);
+            if (act == null) {
+                say("=== الإجابة ===");
+                say(reply);
+                return;
+            }
+            String action = act.optString("action", "answer");
+            String why = act.optString("why", "");
+            say("[step " + step + "] action=" + action
+                + (why.isEmpty() ? "" : " | " + why));
+            msgs.put(new JSONObject().put("role", "assistant").put("content", reply));
+            String feedback;
+            switch (action) {
+                case "answer":
+                    say("=== الإجابة ===");
+                    say(act.optString("text", reply));
+                    return;
+                case "run": {
+                    String cmd = act.optString("command", "");
+                    if (cmd.isEmpty() || !envExists()) {
+                        feedback = envExists() ? "empty command"
+                            : "environment not downloaded yet; tell user to tap Download Alpine";
+                        break;
+                    }
+                    if (!approve("Agent wants to run (تنفيذ أمر؟)",
+                            cmd + (why.isEmpty() ? "" : "\n\n" + why))) {
+                        say("User denied the command.");
+                        feedback = "رفض المستخدم تنفيذ الأمر. قدّم إجابة أو بديلاً آمناً.";
+                        break;
+                    }
+                    say("$ " + cmd);
+                    writeResolv();
+                    StringBuilder cap = new StringBuilder();
+                    int exit = runProot(cmd, cap);
+                    say("--- exit code: " + exit + " ---");
+                    feedback = "نتيجة الأمر، exit=" + exit + ":\n"
+                        + truncate(cap.toString(), 2000)
+                        + "\nتابع: تحقق إن لزم ثم أجب JSON فقط.";
+                    break;
+                }
+                case "search": {
+                    String q = act.optString("query", "");
+                    StringBuilder cap = new StringBuilder();
+                    Search.run(q, line -> { say(line); cap.append(line).append("\n"); });
+                    feedback = "نتائج البحث عن " + q + ":\n"
+                        + truncate(cap.toString(), 3000)
+                        + "\nاختر الأنسب أو أجب JSON فقط.";
+                    break;
+                }
+                case "install": {
+                    String repo = act.optString("repo", "");
+                    if (!envExists()) {
+                        feedback = "environment not downloaded yet";
+                        break;
+                    }
+                    // prepareInstall shows its own approval dialog with
+                    // size/license/commit; nothing downloads before approval.
+                    feedback = "نتيجة التثبيت: " + prepareInstall(repo)
+                        + "\nتابع أو أجب JSON فقط.";
+                    break;
+                }
+                default:
+                    feedback = "unknown action " + action + "; answer with JSON only";
+            }
+            msgs.put(new JSONObject().put("role", "user").put("content", feedback));
+        }
+        say("=== توقف الوكيل بعد 4 خطوات (حد الأمان) ===");
+    }
+
+    private static String truncate(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max) + "\n...[truncated]";
+    }
+
+    /** Robust JSON extraction: strip code fences, take first {...} block. */
+    private static JSONObject parseAction(String reply) {
+        try {
+            String s = reply.replaceAll("(?s)```(?:json)?", "").trim();
+            int a = s.indexOf('{'), b = s.lastIndexOf('}');
+            if (a < 0 || b <= a) return null;
+            JSONObject o = new JSONObject(s.substring(a, b + 1));
+            return o.has("action") ? o : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void runCommand(String cmd) throws Exception {
         writeResolv();
         say("$ " + cmd);
@@ -333,11 +440,11 @@ public class MainActivity extends Activity {
         java.util.regex.Pattern.compile("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
     private static final long LARGE_KB = 200L * 1024;
 
-    /** Fetch metadata, then ask explicit approval. Nothing downloads yet. */
-    private void prepareInstall(String fullName) throws Exception {
+    /** Fetch metadata, ask explicit approval, install. Returns summary. */
+    private String prepareInstall(String fullName) throws Exception {
         if (!REPO_RE.matcher(fullName).matches()) {
             say("Invalid name. Use owner/repo, e.g. hanweg/mcp-pdf-tools");
-            return;
+            return "invalid repo name: " + fullName;
         }
         say("Checking " + fullName + " on GitHub...");
         JSONObject repo = new JSONObject(httpGet(
@@ -356,7 +463,7 @@ public class MainActivity extends Activity {
         long sizeMb = Math.max(1, sizeKb / 1024);
         if (sizeKb * 1024 > base.getUsableSpace()) {
             say("Not enough free space: tool ~" + sizeMb + " MB, free " + freeMb + " MB");
-            return;
+            return "not enough free space";
         }
         String name = fullName.substring(fullName.indexOf('/') + 1);
         boolean already = new File(toolsDir(), name).exists();
@@ -374,18 +481,34 @@ public class MainActivity extends Activity {
             msg.append("\n\nWARNING: large tool (>200 MB) for this phone. ")
                .append("Install only if you are sure.");
         }
+        if (!approve("Install this tool? (تثبيت؟)", msg.toString())) {
+            say("Install cancelled by user.");
+            return "user denied install of " + fullName;
+        }
+        return doInstall(fullName, name, branch, sha);
+    }
+
+    /** Blocking approval dialog from a background thread. */
+    private boolean approve(String title, String msg) throws Exception {
+        java.util.concurrent.CountDownLatch latch =
+            new java.util.concurrent.CountDownLatch(1);
+        boolean[] ok = {false};
         runOnUiThread(() -> new AlertDialog.Builder(this)
-            .setTitle("Install this tool? (تثبيت؟)")
-            .setMessage(msg.toString())
-            .setPositiveButton("Approve & install",
-                (d, w) -> startTask(() -> doInstall(fullName, name, branch, sha)))
-            .setNegativeButton("Cancel", (d, w) -> say("Install cancelled."))
+            .setTitle(title)
+            .setMessage(msg)
+            .setPositiveButton("Approve (موافقة)", (d, w) -> {
+                ok[0] = true; latch.countDown();
+            })
+            .setNegativeButton("Deny (رفض)", (d, w) -> latch.countDown())
+            .setOnCancelListener(d -> latch.countDown())
             .show());
+        latch.await();
+        return ok[0];
     }
 
     private File toolsDir() { return new File(workspace, "tools"); }
 
-    private void doInstall(String fullName, String name, String branch, String sha)
+    private String doInstall(String fullName, String name, String branch, String sha)
             throws Exception {
         writeResolv();
         File dest = new File(toolsDir(), name);
@@ -404,13 +527,17 @@ public class MainActivity extends Activity {
             + "\ninstalled=" + date + "\nurl=https://github.com/" + fullName + "\n");
         updateRegistry(name, fullName + " " + sha + " " + date);
         say("Installed to workspace/tools/" + name + ". Verifying...");
+        StringBuilder cap = new StringBuilder();
         int exit = runProot("cd /root/workspace/tools/" + name
             + " && echo files: $(find . -type f | wc -l) && du -sh ."
             + " && ls -d README* package.json pyproject.toml requirements.txt"
-            + " setup.py Cargo.toml go.mod 2>/dev/null; true");
+            + " setup.py Cargo.toml go.mod 2>/dev/null; true", cap);
         say("Verify exit code: " + exit);
-        say(detectType(dest));
+        String detected = detectType(dest);
+        say(detected);
         say("Done. Tool pinned in PIN.txt, listed in tools/registry.txt.");
+        return "installed " + fullName + " to workspace/tools/" + name
+            + ", verify exit " + exit + "\n" + cap + detected;
     }
 
     private String detectType(File dest) {
@@ -528,6 +655,10 @@ public class MainActivity extends Activity {
     }
 
     private int runProot(String cmd) throws Exception {
+        return runProot(cmd, null);
+    }
+
+    private int runProot(String cmd, StringBuilder capture) throws Exception {
         List<String> args = new ArrayList<>();
         args.add(proot.getAbsolutePath());
         args.add("--link2symlink");
@@ -555,7 +686,10 @@ public class MainActivity extends Activity {
         try (BufferedReader r = new BufferedReader(
                 new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = r.readLine()) != null) say(line);
+            while ((line = r.readLine()) != null) {
+                say(line);
+                if (capture != null) capture.append(line).append("\n");
+            }
         }
         return p.waitFor();
     }
