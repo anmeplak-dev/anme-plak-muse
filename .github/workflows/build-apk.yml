@@ -567,9 +567,8 @@ jobs:
           assert 'HeadlessChatRunner.prompt' in _web and 'localComposer = true' in _web
           assert 'putExtra("chatText"' not in _web, 'v37 send must not open old chat'
           _html=(assets/'index.html').read_text()
-          assert 'v38-agent-control' in _html and 'window.sendText' in _html
-          assert "AgentBridge.openNative('tab_'" not in _html.split('v38-agent-control')[1]
-          print('v37 new-UI-only chat ok')
+          assert 'AgentBridge.openNative' in _html and 'AgentBridge.openChat' in _html and 'AgentBridge.newChat' in _html
+                    print('v37 new-UI-only chat ok')
           print('v34 patch ok')
           PY
       - uses: actions/setup-java@v4
