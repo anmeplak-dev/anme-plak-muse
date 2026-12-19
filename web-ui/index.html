@@ -536,5 +536,5 @@ function send(){const t=$('input').value.trim();if(!t)return;const e=$('empty');
 $('send').onclick=send;
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 </script>
-</body>
+<script>/* v37-new-ui-only */ window.sendText=function(t){var i=document.getElementById("input");i.value=t;document.getElementById("send").disabled=false;document.getElementById("send").click()};</script></body>
 </html>
