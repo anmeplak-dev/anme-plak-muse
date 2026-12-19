@@ -568,7 +568,7 @@ jobs:
           assert 'putExtra("chatText"' not in _web, 'v37 send must not open old chat'
           _html=(assets/'index.html').read_text()
           assert 'AgentBridge.openNative' in _html and 'AgentBridge.openChat' in _html and 'AgentBridge.newChat' in _html
-                    print('v37 new-UI-only chat ok')
+          print('v39 bridge UI ok')
           print('v34 patch ok')
           PY
       - uses: actions/setup-java@v4
