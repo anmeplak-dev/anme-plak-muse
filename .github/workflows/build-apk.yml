@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v38 new UI, protections, identity, signing
+      - name: Patch v39 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 38',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.38.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 39',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.39.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 38','versionName = "0.38.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 39','versionName = "0.39.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)

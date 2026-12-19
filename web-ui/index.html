@@ -17153,6 +17153,33 @@ return module.exports;
     toastTimer = setTimeout(function () { el.classList.remove('on'); }, 2600);
   }
 
+  // Real Android systems live behind AgentBridge.openNative(feature);
+  // the JS adapters alone are only a local facade (v38 bug: no button
+  // called the bridge, so nothing reached a real system).
+  var NATIVE_FEATURE = {
+    feed: 'tab_feed', goals: 'tab_goals', library: 'tab_library', ideas: 'tab_ideas',
+    sandbox: 'sandbox', speech: 'dictate', providers: 'providers', memory: 'memory',
+    skills: 'skills', connectors: 'connectors', hands: 'channels', files: 'files',
+    scheduled: 'scheduled', backup: 'backup', guard: 'guard', avatar: 'avatar',
+    account: 'account', appearance: 'appearance', coding: 'coding'
+  };
+  function native(feature) {
+    if (window.AgentBridge && typeof AgentBridge.openNative === 'function') {
+      AgentBridge.openNative(feature);
+      return true;
+    }
+    return false;
+  }
+  function openSystem(system) {
+    if (native(NATIVE_FEATURE[system] || system)) return true;
+    openDetail(system);
+    return false;
+  }
+  window.onNativeReply = function (status, text) {
+    var work = $('work'); if (work) work.classList.remove('on');
+    addMessage(String(text || ''), 'agent');
+  };
+
   function drawer(open) {
     document.body.classList.toggle('open', open);
     $('menu').setAttribute('aria-expanded', String(open));
@@ -17223,7 +17250,11 @@ return module.exports;
   $('close').onclick = function () { drawer(false); };
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') drawer(false); });
   document.querySelectorAll('.nav button[data-screen]').forEach(function (button) {
-    button.onclick = function () { show(button.dataset.screen); drawer(false); };
+    button.onclick = function () {
+      drawer(false);
+      if (button.dataset.screen !== 'chat' && native(NATIVE_FEATURE[button.dataset.screen])) return;
+      show(button.dataset.screen);
+    };
   });
   document.querySelectorAll('[data-go]').forEach(function (button) {
     button.onclick = function () { show(button.dataset.go); };
@@ -17402,6 +17433,7 @@ return module.exports;
       status.className = 'chip solid';
       status.textContent = 'الحالة';
       status.onclick = async function () {
+        if (native(NATIVE_FEATURE[system] || system)) return;
         toast(resultText(await dispatchUi(system, statusMeta.name, {})));
       };
       actions.appendChild(status);
@@ -17412,6 +17444,7 @@ return module.exports;
       run.className = 'chip';
       run.textContent = 'تشغيل';
       run.onclick = async function () {
+        if (native(NATIVE_FEATURE[system] || system)) return;
         toast(resultText(await dispatchUi(system, runMeta.name, {})));
       };
       actions.appendChild(run);
@@ -17451,7 +17484,7 @@ return module.exports;
     state.className = 'st';
     state.textContent = description ? 'المحوّل مربوط' : 'غير مربوط';
     button.append(left, state);
-    button.onclick = function () { openDetail(system); };
+    button.onclick = function () { openSystem(system); };
     $('syslist').appendChild(button);
   });
 
@@ -17492,6 +17525,10 @@ return module.exports;
     $('worktitle').textContent = 'جارٍ العمل: ' + message.slice(0, 40);
     $('work').classList.add('on');
     try {
+      if (window.AgentBridge && typeof AgentBridge.openChat === 'function') {
+        AgentBridge.openChat(message);
+        return;
+      }
       var sessionId = await ensureChatSession();
       var result = await dispatchCandidate('chat',
         ['chat.send', 'send', 'sendMessage', 'message', 'chat', 'complete', 'reply'],
@@ -17511,6 +17548,7 @@ return module.exports;
     toast('ألغينا عرض العمل؛ الإلغاء الحقيقي يحتاج منفذ النموذج');
   };
   $('newchat').onclick = async function () {
+    if (window.AgentBridge && typeof AgentBridge.newChat === 'function') AgentBridge.newChat();
     var result = await dispatchCandidate('chat',
       ['session.create', 'createSession', 'newSession', 'clear', 'reset'], {}, 'user');
     if (result.ok) {
@@ -17529,7 +17567,7 @@ return module.exports;
     toast(resultText(result, 'محادثة جديدة'));
   };
 
-  $('attach').onclick = function () { $('filepick').click(); };
+  $('attach').onclick = function () { if (!native('attach_files')) $('filepick').click(); };
   $('filepick').onchange = async function (event) {
     var files = Array.from(event.target.files || []);
     if (!files.length) return;
@@ -17562,7 +17600,7 @@ return module.exports;
       box.appendChild(img);
     });
   }
-  $('profile').onclick = function () { $('imgpick').click(); };
+  $('profile').onclick = function () { if (!native('avatar')) $('imgpick').click(); };
   $('imgpick').onchange = function (event) {
     var file = event.target.files && event.target.files[0];
     if (!file) return;
@@ -17580,6 +17618,7 @@ return module.exports;
   };
 
   $('mic').onclick = async function () {
+    if (native('dictate')) return;
     $('mic').classList.add('mic-on');
     try {
       var result = await dispatchCandidate('speech',
@@ -17795,9 +17834,5 @@ return module.exports;
 })();
 
 </script>
-<script>/* v38-agent-control */
-window.sendText=function(t){var i=document.getElementById("input");if(i){i.value=t;i.dispatchEvent(new Event("input",{bubbles:true}));}var b=document.getElementById("send");if(b){b.disabled=false;b.click();}};
-window.onNativeReply=function(status,text){var c=document.getElementById("chat");if(c){var d=document.createElement("div");d.className="msg bot";d.textContent=text;c.appendChild(d);c.scrollTop=c.scrollHeight;}};
-document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#send")){var i=document.getElementById("input");var t=i?i.value.trim():"";if(t&&window.AgentBridge&&AgentBridge.openChat){AgentBridge.openChat(t);}}},true);
-</script></body>
+</body>
 </html>
