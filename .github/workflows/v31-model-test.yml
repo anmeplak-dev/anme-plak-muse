@@ -1,0 +1,123 @@
+name: v31-model-test
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download v31 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/releases/assets/907957640 -H 'Accept: application/octet-stream' > /tmp/v31.apk
+          ls -lh /tmp/v31.apk
+      - name: Write test script
+        run: |
+          mkdir -p /tmp/v31wf
+          base64 -d > /tmp/v31wf/test.py <<'B64'
+          aW1wb3J0IHN1YnByb2Nlc3MsIG9zLCB0aW1lLCBqc29uLCByZQpQS0c9ImRldi5hbm1lcGxhay5h
+          Z2VudCI7IE9VVD0idjMxLW1vZGVsIjsgb3MubWFrZWRpcnMoT1VULGV4aXN0X29rPVRydWUpCmRl
+          ZiBhZGIoKmEsdGltZW91dD05MCk6CiAgICByPXN1YnByb2Nlc3MucnVuKFsiYWRiIiwqYV0sY2Fw
+          dHVyZV9vdXRwdXQ9VHJ1ZSx0ZXh0PVRydWUsdGltZW91dD10aW1lb3V0KQogICAgcHJpbnQoImFk
+          YiIsIiAiLmpvaW4oYSksIj0+Iiwoci5zdGRvdXQrci5zdGRlcnIpLnN0cmlwKClbOjIwMF0sZmx1
+          c2g9VHJ1ZSk7IHJldHVybiByLnN0ZG91dCtyLnN0ZGVycgpkZWYgc2hvdChuKToKICAgIHdpdGgg
+          b3BlbihmIntPVVR9L3tufS5wbmciLCJ3YiIpIGFzIGY6IHN1YnByb2Nlc3MucnVuKFsiYWRiIiwi
+          ZXhlYy1vdXQiLCJzY3JlZW5jYXAiLCItcCJdLHN0ZG91dD1mKQogICAgcHJpbnQoInNob3QiLG4s
+          b3MucGF0aC5nZXRzaXplKGYie09VVH0ve259LnBuZyIpLGZsdXNoPVRydWUpCmRlZiBkdW1wKCk6
+          CiAgICBhZGIoInNoZWxsIiwidWlhdXRvbWF0b3IiLCJkdW1wIiwiL3NkY2FyZC91aS54bWwiKQog
+          ICAgcmV0dXJuIGFkYigic2hlbGwiLCJjYXQiLCIvc2RjYXJkL3VpLnhtbCIpCmRlZiB0ZXh0cyh4
+          KToKICAgIHJldHVybiBzb3J0ZWQoc2V0KHJlLmZpbmRhbGwocid0ZXh0PSIoW14iXXsyLDYwfSki
+          Jyx4KSkpWzo2MF0Kc3RlcHM9W10KZGVmIHN0ZXAobGFiZWwsd2FpdD0zKToKICAgIHRpbWUuc2xl
+          ZXAod2FpdCk7IHg9ZHVtcCgpOyBzaG90KGYie2xlbihzdGVwcykrMTowMmR9LXtsYWJlbH0iKQog
+          ICAgc3RlcHMuYXBwZW5kKHsic3RlcCI6bGFiZWwsInRleHRzIjp0ZXh0cyh4KX0pOyBwcmludChs
+          YWJlbCx0ZXh0cyh4KSxmbHVzaD1UcnVlKTsgcmV0dXJuIHgKZGVmIHRhcF94eSh4LHkpOiBhZGIo
+          InNoZWxsIiwiaW5wdXQiLCJ0YXAiLHN0cih4KSxzdHIoeSkpCmRlZiB0YXBfdGV4dCh4LG5lZWRs
+          ZSxleGFjdD1GYWxzZSk6CiAgICBmb3IgbSBpbiByZS5maW5kaXRlcihyJ3RleHQ9IihbXiJdKiki
+          W14+XSpib3VuZHM9IlxbKFxkKyksKFxkKylcXVxbKFxkKyksKFxkKylcXSInLHgpOgogICAgICAg
+          IHQ9bS5ncm91cCgxKQogICAgICAgIGlmICh0PT1uZWVkbGUgaWYgZXhhY3QgZWxzZSBuZWVkbGUu
+          bG93ZXIoKSBpbiB0Lmxvd2VyKCkpOgogICAgICAgICAgICBjeD0oaW50KG0uZ3JvdXAoMikpK2lu
+          dChtLmdyb3VwKDQpKSkvLzI7IGN5PShpbnQobS5ncm91cCgzKSkraW50KG0uZ3JvdXAoNSkpKS8v
+          MgogICAgICAgICAgICBwcmludCgidGFwX3RleHQiLG5lZWRsZSwiLT4iLHQsY3gsY3ksZmx1c2g9
+          VHJ1ZSk7IHRhcF94eShjeCxjeSk7IHJldHVybiBUcnVlCiAgICBwcmludCgiTk9UIEZPVU5EIixu
+          ZWVkbGUsZmx1c2g9VHJ1ZSk7IHJldHVybiBGYWxzZQpkZWYgYmFjaygpOiBhZGIoInNoZWxsIiwi
+          aW5wdXQiLCJrZXlldmVudCIsIjQiKQpkZWYgdHlwZV90ZXh0KHMpOgogICAgYWRiKCJzaGVsbCIs
+          ImlucHV0IiwidGV4dCIscy5yZXBsYWNlKCIgIiwiJXMiKSkKcmVwb3J0PXt9CnByaW50KGFkYigi
+          aW5zdGFsbCIsIi1yIiwiLS1hYmkiLCJhcm02NC12OGEiLCIvdG1wL3YzMS5hcGsiKSkKcmVwb3J0
+          WyJpbnN0YWxsZWQiXT1QS0cgaW4gYWRiKCJzaGVsbCIsInBtIiwibGlzdCIsInBhY2thZ2VzIixQ
+          S0cpCnJlYz1zdWJwcm9jZXNzLlBvcGVuKFsiYWRiIiwic2hlbGwiLCJzY3JlZW5yZWNvcmQiLCIt
+          LWJpdC1yYXRlIiwiNDAwMDAwMCIsIi0tc2l6ZSIsIjcyMHgxNjAwIiwiL3NkY2FyZC92MzEtbW9k
+          ZWwubXA0Il0pCnRpbWUuc2xlZXAoMikKYWRiKCJzaGVsbCIsIm1vbmtleSIsIi1wIixQS0csIi1j
+          IiwiYW5kcm9pZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiLCIxIikKeD1zdGVwKCJsYXVuY2gi
+          LDEyKQp0YXBfeHkoOTc1LDYwNSk7IHg9c3RlcCgiY2xvc2UtYW5ub3VuY2VtZW50IiwyKTsgYmFj
+          aygpOyB4PXN0ZXAoImhvbWUiLDIpCnRhcF94eSgxMDAsMzEwKTsgeD1zdGVwKCJzaWRlLW1lbnUi
+          LDMpCnRhcF94eSg5MCwyMjY1KTsgeD1zdGVwKCJzZXR0aW5ncyIsNCkKaWYgbm90IHRhcF90ZXh0
+          KHgsIk1hbmFnZSBQcm92aWRlcnMiKTogdGFwX3RleHQoeCwiUHJvdmlkZXJzIikKeD1zdGVwKCJw
+          cm92aWRlcnMiLDQpCiMgYWRkIHByb3ZpZGVyOiArIG9yIEFkZCB0ZXh0CmlmIG5vdCAodGFwX3Rl
+          eHQoeCwiQWRkIFByb3ZpZGVyIikgb3IgdGFwX3RleHQoeCwiQWRkIHByb3ZpZGVyIikgb3IgdGFw
+          X3RleHQoeCwiQWRkIikpOgogICAgdGFwX3h5KDk5MCwzMTApCng9c3RlcCgiYWRkLXByb3ZpZGVy
+          LWxpc3QiLDQpCnRhcF90ZXh0KHgsIk9wZW5BSSAvIENvbXBhdGlibGUiKSBvciB0YXBfdGV4dCh4
+          LCJPcGVuQUkiKQp4PXN0ZXAoInByb3ZpZGVyLXR5cGUiLDQpCnRhcF90ZXh0KHgsIkFQSSBLZXki
+          KSBvciB0YXBfdGV4dCh4LCJBUEkga2V5IikKeD1zdGVwKCJhcGkta2V5LWZvcm0iLDQpCiMgZmll
+          bGRzOiB0YXAgYnkgcGxhY2Vob2xkZXIgdGV4dCBpZiBwcmVzZW50CmZvciBuZWVkbGUsdmFsIGlu
+          IFsoInNrLSIsImZyZWUiKSwoIkFQSSBLZXkiLCJmcmVlIiksKCJDdXN0b20gQVBJIEJhc2UiLCJo
+          dHRwczovL2FwaS5sbG03LmlvIiksKCJiYXNlIiwiaHR0cHM6Ly9hcGkubGxtNy5pbyIpXToKICAg
+          IGlmIHRhcF90ZXh0KHgsbmVlZGxlKToKICAgICAgICB0aW1lLnNsZWVwKDEpOyB0eXBlX3RleHQo
+          dmFsKTsgdGltZS5zbGVlcCgxKTsgYmFjaygpOyB4PXN0ZXAoImZpbGxlZC0iK25lZWRsZVs6MTJd
+          LnJlcGxhY2UoIiAiLCItIikucmVwbGFjZSgiLyIsIiIpLDIpCng9c3RlcCgiZm9ybS1maWxsZWQi
+          LDIpCnRhcF90ZXh0KHgsIkFkZCBQcm92aWRlciIpIG9yIHRhcF90ZXh0KHgsIkFkZCBwcm92aWRl
+          ciIpIG9yIHRhcF90ZXh0KHgsIlNhdmUiKSBvciB0YXBfdGV4dCh4LCJBZGQiKQp4PXN0ZXAoInBy
+          b3ZpZGVyLWFkZGVkIiw2KQojIG9wZW4gcHJvdmlkZXIgaWYgbGlzdCBzaG93bgp0YXBfdGV4dCh4
+          LCJPcGVuQUkiKQp4PXN0ZXAoInByb3ZpZGVyLWRldGFpbCIsNSkKIyBhZGQgY3VzdG9tIG1vZGVs
+          CmZvciBsYWJlbCBpbiBbIkFkZCBjdXN0b20gbW9kZWwiLCJDdXN0b20gbW9kZWwiLCJBZGQgbW9k
+          ZWwiXToKICAgIGlmIHRhcF90ZXh0KHgsbGFiZWwpOiBicmVhawp4PXN0ZXAoImN1c3RvbS1tb2Rl
+          bC1mb3JtIiw0KQpmb3IgbmVlZGxlIGluIFsiTW9kZWwgSUQiLCJtb2RlbCIsIklEIiwiTmFtZSJd
+          OgogICAgaWYgdGFwX3RleHQoeCxuZWVkbGUpOgogICAgICAgIHRpbWUuc2xlZXAoMSk7IHR5cGVf
+          dGV4dCgiZGVmYXVsdCIpOyB0aW1lLnNsZWVwKDEpOyBiYWNrKCk7IGJyZWFrCng9c3RlcCgiY3Vz
+          dG9tLW1vZGVsLWZpbGxlZCIsMikKdGFwX3RleHQoeCwiU2F2ZSIpIG9yIHRhcF90ZXh0KHgsIkFk
+          ZCIpIG9yIHRhcF90ZXh0KHgsIkRvbmUiKQp4PXN0ZXAoIm1vZGVsLWFkZGVkIiw1KQojIHNlbGVj
+          dC9lbmFibGUgZGVmYXVsdCBtb2RlbCBpZiB2aXNpYmxlCnRhcF90ZXh0KHgsImRlZmF1bHQiKQp4
+          PXN0ZXAoIm1vZGVsLXNlbGVjdGVkIiwzKQpmb3IgaSBpbiByYW5nZSg0KTogYmFjaygpOyB0aW1l
+          LnNsZWVwKDEpCng9c3RlcCgiYmFjay1ob21lIiwzKQojIG5ldyBjaGF0IHBlbmNpbCBpZiBzaWRl
+          IG1lbnUgbmVlZGVkCnRhcF94eSg1MDAsMjA3NSk7IHRpbWUuc2xlZXAoMSkKdHlwZV90ZXh0KCJX
+          aG8lc2FyZSVzeW91PyVzUmVwbHklc2luJXNBcmFiaWMiKQp4PXN0ZXAoInR5cGVkIiwyKQp0YXBf
+          eHkoOTc1LDE0MzUpCng9c3RlcCgic2VudCIsMTApCmZvciBpIGluIHJhbmdlKDYpOgogICAgeD1z
+          dGVwKGYid2FpdC1yZXBseS17aSsxfSIsMTApCiAgICBqb2luZWQ9IiAiLmpvaW4odGV4dHMoeCkp
+          CiAgICBpZiBhbnkoIlx1MDYwMCI8PWM8PSJcdTA2ZmYiIGZvciBjIGluIGpvaW5lZCk6IGJyZWFr
+          CnJlcG9ydFsic3RlcHMiXT1zdGVwcwpyZXBvcnRbImNyYXNoZXMiXT1hZGIoInNoZWxsIiwibG9n
+          Y2F0IiwiLWQiLCItdCIsIjMwMCIsIio6RSIpWy0yMDAwOl0KYWRiKCJzaGVsbCIsInBraWxsIiwi
+          LUlOVCIsInNjcmVlbnJlY29yZCIpOyB0aW1lLnNsZWVwKDMpCnRyeTogcmVjLndhaXQodGltZW91
+          dD0xNSkKZXhjZXB0IEV4Y2VwdGlvbjogcmVjLmtpbGwoKQphZGIoInB1bGwiLCIvc2RjYXJkL3Yz
+          MS1tb2RlbC5tcDQiLGYie09VVH0vdjMxLW1vZGVsLm1wNCIpCnJlcG9ydFsidmlkZW9fYnl0ZXMi
+          XT1vcy5wYXRoLmdldHNpemUoZiJ7T1VUfS92MzEtbW9kZWwubXA0IikgaWYgb3MucGF0aC5leGlz
+          dHMoZiJ7T1VUfS92MzEtbW9kZWwubXA0IikgZWxzZSAwCmpzb24uZHVtcChyZXBvcnQsb3Blbihm
+          IntPVVR9L3JlcG9ydC5qc29uIiwidyIpLGVuc3VyZV9hc2NpaT1GYWxzZSxpbmRlbnQ9MSkKcHJp
+          bnQoanNvbi5kdW1wcyhyZXBvcnQsZW5zdXJlX2FzY2lpPUZhbHNlKVs6MzAwMF0sZmx1c2g9VHJ1
+          ZSkK
+          B64
+          python3 -m py_compile /tmp/v31wf/test.py && echo SCRIPT_OK
+      - name: Run emulator, add free provider, ask agent, record
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: python3 /tmp/v31wf/test.py; ls -l v31-model/
+      - name: Upload proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v31-model
+          path: v31-model/
+          if-no-files-found: warn
