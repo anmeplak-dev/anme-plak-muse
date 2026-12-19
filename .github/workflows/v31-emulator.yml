@@ -2,7 +2,7 @@ name: v31-emulator
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,7 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v31-emulator-test --repo ${{ github.repository }} --pattern 'agent-computer-31-debug.apk' --dir /tmp
+          gh api repos/${{ github.repository }}/releases/assets/907957640 -H 'Accept: application/octet-stream' > /tmp/agent-computer-31-debug.apk
           ls -lh /tmp/agent-computer-31-debug.apk
           sha256sum /tmp/agent-computer-31-debug.apk
       - name: Run emulator, install v31, drive with adb-mcp
