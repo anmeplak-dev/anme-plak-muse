@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v37 new UI, protections, identity, signing
+      - name: Patch v38 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 37',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.37.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 38',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.38.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 37','versionName = "0.37.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 38','versionName = "0.38.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)
@@ -567,8 +567,8 @@ jobs:
           assert 'HeadlessChatRunner.prompt' in _web and 'localComposer = true' in _web
           assert 'putExtra("chatText"' not in _web, 'v37 send must not open old chat'
           _html=(assets/'index.html').read_text()
-          assert 'v37-new-ui-only' in _html and 'window.sendText' in _html
-          assert "AgentBridge.openNative('tab_'" not in _html.split('v37-new-ui-only')[1]
+          assert 'v38-agent-control' in _html and 'window.sendText' in _html
+          assert "AgentBridge.openNative('tab_'" not in _html.split('v38-agent-control')[1]
           print('v37 new-UI-only chat ok')
           print('v34 patch ok')
           PY
@@ -588,13 +588,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build APK v37
+      - name: Build APK v38
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-35-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-38-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-35-debug.apk
+          path: agent-computer-38-debug.apk
