@@ -48,32 +48,34 @@ jobs:
           LXNpemUiLCI3MjB4MTYwMCIsIi9zZGNhcmQvdjMxLWZ1bGwubXA0Il0pCnRpbWUuc2xlZXAoMikK
           c3RlcCgibGF1bmNoIixsYW1iZGE6IGFkYigic2hlbGwiLCJtb25rZXkiLCItcCIsUEtHLCItYyIs
           ImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiwiMSIpLDEyKQpzdGVwKCJjbG9zZS1h
-          bm5vdW5jZW1lbnQiLHRhcCg5NzUsNjA1KSkKZm9yIGkseCBpbiBbKDIsMzU1KSwoMyw1NDApLCg0
-          LDcyNSksKDUsOTA1KSwoMSwxNzUpXToKIHN0ZXAoZiJ0YWJ7aX0iLHRhcCh4LDIyMzUpKQpzdGVw
-          KCJwbHVzLWJ1dHRvbiIsdGFwKDEwOCwyMDc1KSk7IHN0ZXAoInBsdXMtYmFjayIsYmFjaykKc3Rl
-          cCgiaW5wdXQtZm9jdXMiLHRhcCg1MDAsMjA3NSksMikKc3RlcCgidHlwZS1xdWVzdGlvbiIsbGFt
-          YmRhOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJ0ZXh0IiwiV2hvJXNhcmUlc3lvdT8lc1JlcGx5JXNp
-          biVzQXJhYmljIiksMikKc3RlcCgic2VuZC1xdWVzdGlvbiIsdGFwKDk3NSwyMDc1KSwzMCkKc3Rl
-          cCgiYWdlbnQtcmVwbHktd2FpdCIsbGFtYmRhOiBOb25lLDIwKQpzdGVwKCJkb3RzLW1lbnUiLHRh
-          cCg5NzUsMzEwKSk7IHN0ZXAoImRvdHMtYmFjayIsYmFjaykKc3RlcCgibGlrZSIsdGFwKDEwMCwx
-          OTEwKSkKc3RlcCgic2lkZS1tZW51Iix0YXAoMTAwLDMxMCkpCnN0ZXAoImRldmljZXMiLHRhcCg0
-          MDAsNTE1KSk7IHN0ZXAoImRldmljZXMtYmFjayIsYmFjaykKc3RlcCgic2lkZS1tZW51MiIsdGFw
-          KDEwMCwzMTApKQpzdGVwKCJzZXR0aW5ncy1nZWFyIix0YXAoOTAsMjI2NSksNSk7IHN0ZXAoInNl
-          dHRpbmdzLXNjcm9sbCIsbGFtYmRhOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJzd2lwZSIsIjU0MCIs
-          IjE4MDAiLCI1NDAiLCI3MDAiLCI0MDAiKSkKc3RlcCgic2V0dGluZ3MtYmFjayIsYmFjaykKc3Rl
-          cCgic2lkZS1tZW51MyIsdGFwKDEwMCwzMTApKQpzdGVwKCJzZWFyY2giLHRhcCg1NDAsMjI2NSks
-          Mik7IHN0ZXAoInNlYXJjaC1iYWNrIixiYWNrKTsgc3RlcCgic2VhcmNoLWJhY2syIixiYWNrKQpz
-          dGVwKCJzaWRlLW1lbnU0Iix0YXAoMTAwLDMxMCkpCnN0ZXAoIm5ldy1jaGF0LXBlbmNpbCIsdGFw
-          KDg1NSwyMjY1KSw1KQpzdGVwKCJmaW5hbCIsbGFtYmRhOiBOb25lKQpyZXBvcnRbInN0ZXBzIl09
-          c3RlcHMKcmVwb3J0WyJjcmFzaGVzIl09YWRiKCJzaGVsbCIsImxvZ2NhdCIsIi1kIiwiLXQiLCIz
-          MDAiLCIqOkUiKVstMjAwMDpdCmFkYigic2hlbGwiLCJwa2lsbCIsIi1JTlQiLCJzY3JlZW5yZWNv
-          cmQiKTsgdGltZS5zbGVlcCgzKQp0cnk6IHJlYy53YWl0KHRpbWVvdXQ9MTUpCmV4Y2VwdCBFeGNl
-          cHRpb246IHJlYy5raWxsKCkKYWRiKCJwdWxsIiwiL3NkY2FyZC92MzEtZnVsbC5tcDQiLGYie09V
-          VH0vdjMxLWZ1bGwubXA0IikKcmVwb3J0WyJ2aWRlb19ieXRlcyJdPW9zLnBhdGguZ2V0c2l6ZShm
-          IntPVVR9L3YzMS1mdWxsLm1wNCIpIGlmIG9zLnBhdGguZXhpc3RzKGYie09VVH0vdjMxLWZ1bGwu
-          bXA0IikgZWxzZSAwCmpzb24uZHVtcChyZXBvcnQsb3BlbihmIntPVVR9L3JlcG9ydC5qc29uIiwi
-          dyIpLGVuc3VyZV9hc2NpaT1GYWxzZSxpbmRlbnQ9MSkKcHJpbnQoanNvbi5kdW1wcyhyZXBvcnQs
-          ZW5zdXJlX2FzY2lpPUZhbHNlKVs6MzAwMF0sZmx1c2g9VHJ1ZSkK
+          bm5vdW5jZW1lbnQiLHRhcCg5NzUsNjA1KSkKc3RlcCgiaGlkZS1rZXlib2FyZCIsYmFjaykKZm9y
+          IGkseCBpbiBbKDIsMzU1KSwoMyw1NDApLCg0LDcyNSksKDUsOTA1KSwoMSwxNzUpXToKIHN0ZXAo
+          ZiJ0YWJ7aX0iLHRhcCh4LDIyMzUpKQpzdGVwKCJwbHVzLWJ1dHRvbiIsdGFwKDEwOCwyMDc1KSk7
+          IHN0ZXAoInBsdXMtYmFjayIsYmFjaykKc3RlcCgiaW5wdXQtZm9jdXMiLHRhcCg1MDAsMjA3NSks
+          MikKc3RlcCgidHlwZS1xdWVzdGlvbiIsbGFtYmRhOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJ0ZXh0
+          IiwiV2hvJXNhcmUlc3lvdT8lc1JlcGx5JXNpbiVzQXJhYmljIiksMikKc3RlcCgic2VuZC1xdWVz
+          dGlvbiIsdGFwKDk3NSwxNDM1KSwzMCkKc3RlcCgiYWdlbnQtcmVwbHktd2FpdCIsbGFtYmRhOiBO
+          b25lLDIwKQpzdGVwKCJkb3RzLW1lbnUiLHRhcCg5NzUsMzEwKSk7IHN0ZXAoImRvdHMtYmFjayIs
+          YmFjaykKc3RlcCgibGlrZSIsdGFwKDEwMCwxOTEwKSkKc3RlcCgic2lkZS1tZW51Iix0YXAoMTAw
+          LDMxMCkpCnN0ZXAoImRldmljZXMiLHRhcCg0MDAsNTE1KSk7IHN0ZXAoInNpZ24taW4tc2NyZWVu
+          Iix0YXAoNTQwLDkwMCksNSk7IHN0ZXAoInNpZ24taW4tYmFjayIsYmFjayk7IHN0ZXAoImRldmlj
+          ZXMtYmFjayIsYmFjaykKc3RlcCgic2lkZS1tZW51MiIsdGFwKDEwMCwzMTApKQpzdGVwKCJzZXR0
+          aW5ncy1nZWFyIix0YXAoOTAsMjI2NSksNSk7IHN0ZXAoInNldHRpbmdzLXNjcm9sbCIsbGFtYmRh
+          OiBhZGIoInNoZWxsIiwiaW5wdXQiLCJzd2lwZSIsIjU0MCIsIjE4MDAiLCI1NDAiLCI3MDAiLCI0
+          MDAiKSkKc3RlcCgic2V0dGluZ3MtYmFjayIsYmFjaykKc3RlcCgic2lkZS1tZW51MyIsdGFwKDEw
+          MCwzMTApKQpzdGVwKCJzZWFyY2giLHRhcCg1NDAsMjI2NSksMik7IHN0ZXAoInNlYXJjaC1iYWNr
+          IixiYWNrKTsgc3RlcCgic2VhcmNoLWJhY2syIixiYWNrKQpzdGVwKCJzaWRlLW1lbnU0Iix0YXAo
+          MTAwLDMxMCkpCnN0ZXAoIm5ldy1jaGF0LXBlbmNpbCIsdGFwKDg1NSwyMjY1KSw1KQpzdGVwKCJm
+          aW5hbCIsbGFtYmRhOiBOb25lKQpyZXBvcnRbInN0ZXBzIl09c3RlcHMKcmVwb3J0WyJjcmFzaGVz
+          Il09YWRiKCJzaGVsbCIsImxvZ2NhdCIsIi1kIiwiLXQiLCIzMDAiLCIqOkUiKVstMjAwMDpdCmFk
+          Yigic2hlbGwiLCJwa2lsbCIsIi1JTlQiLCJzY3JlZW5yZWNvcmQiKTsgdGltZS5zbGVlcCgzKQp0
+          cnk6IHJlYy53YWl0KHRpbWVvdXQ9MTUpCmV4Y2VwdCBFeGNlcHRpb246IHJlYy5raWxsKCkKYWRi
+          KCJwdWxsIiwiL3NkY2FyZC92MzEtZnVsbC5tcDQiLGYie09VVH0vdjMxLWZ1bGwubXA0IikKcmVw
+          b3J0WyJ2aWRlb19ieXRlcyJdPW9zLnBhdGguZ2V0c2l6ZShmIntPVVR9L3YzMS1mdWxsLm1wNCIp
+          IGlmIG9zLnBhdGguZXhpc3RzKGYie09VVH0vdjMxLWZ1bGwubXA0IikgZWxzZSAwCmpzb24uZHVt
+          cChyZXBvcnQsb3BlbihmIntPVVR9L3JlcG9ydC5qc29uIiwidyIpLGVuc3VyZV9hc2NpaT1GYWxz
+          ZSxpbmRlbnQ9MSkKcHJpbnQoanNvbi5kdW1wcyhyZXBvcnQsZW5zdXJlX2FzY2lpPUZhbHNlKVs6
+          MzAwMF0sZmx1c2g9VHJ1ZSkK
           B64
       - name: Run emulator with ARM translation, install v31, tap, record
         uses: reactivecircus/android-emulator-runner@v2
