@@ -15,7 +15,7 @@ jobs:
           ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
           path: nanomuse-full
           submodules: recursive
-      - name: Patch v36 native Android UI, protections, identity, signing
+      - name: Patch v37 new UI, protections, identity, signing
         run: |
           base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
           python3 - <<'PY'
@@ -24,11 +24,11 @@ jobs:
           # identity, version 32, fixed signing
           p=app/'build.gradle.kts'; s=p.read_text()
           s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
-          s=re.sub(r'versionCode = \d+','versionCode = 36',s,count=1)
-          s=re.sub(r'versionName = "[^"]*"','versionName = "0.36.0"',s,count=1)
+          s=re.sub(r'versionCode = \d+','versionCode = 37',s,count=1)
+          s=re.sub(r'versionName = "[^"]*"','versionName = "0.37.0"',s,count=1)
           if 'storeFile = file("debug.keystore")' not in s:
               s=s.replace('signingConfigs {','signingConfigs {\n            getByName("debug") {\n                storeFile = file("debug.keystore")\n                storePassword = "android"\n                keyAlias = "androiddebugkey"\n                keyPassword = "android"\n            }',1)
-          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 36','versionName = "0.36.0"','storeFile = file("debug.keystore")'):
+          for n in ('applicationId = "dev.anmeplak.agent"','versionCode = 37','versionName = "0.37.0"','storeFile = file("debug.keystore")'):
               assert n in s, n
           p.write_text(s)
           # direct entry, no login wall (regex, locally verified)
@@ -40,18 +40,19 @@ jobs:
           m=app/'src/main/AndroidManifest.xml'; t=m.read_text()
           t=re.sub(r'(<activity\s+android:name="\.MainActivity"[^>]*?)android:exported="true"',r'\1android:exported="false"',t,count=1)
           t=re.sub(r'\s*<intent-filter>\s*<action android:name="android.intent.action.VIEW" />.*?<data android:scheme="nanomuse" />\s*</intent-filter>','',t,flags=re.S)
-          t=t.replace('android:targetActivity=".MainActivity"','android:targetActivity=".AnmeUiActivity"')
-          assert t.count('targetActivity=".AnmeUiActivity"')==3
-          if 'android:name=".AnmeUiActivity"' not in t:
-              act='        <activity android:name=".AnmeUiActivity" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" android:exported="false" android:launchMode="singleTask" android:theme="@style/Theme.Minis" android:windowSoftInputMode="adjustResize" />\n'
+          t=t.replace('android:targetActivity=".MainActivity"','android:targetActivity=".WebUiActivity"')
+          assert t.count('targetActivity=".WebUiActivity"')==3
+          if 'android:name=".WebUiActivity"' not in t:
+              act='        <activity android:name=".WebUiActivity" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" android:exported="false" android:launchMode="singleTask" android:theme="@style/Theme.Minis" android:windowSoftInputMode="adjustResize" />\n'
               t=t.replace('        <!-- Share receiver activity -->',act+'        <!-- Share receiver activity -->',1)
-          assert t.count('android:name=".AnmeUiActivity"')==1
+          assert t.count('android:name=".WebUiActivity"')==1
           m.write_text(t)
-          # v36: official native Android UI from scratch (Compose), no WebView
-          src=pathlib.Path('native-ui')
-          assert (src/'AnmeUiActivity.kt').exists(), 'commit native-ui/ first'
-          _native=(src/'AnmeUiActivity.kt').read_text()
-          assert 'WebView' not in _native and 'setContent' in _native
+          # web UI + bridge + short-reply skill (committed under web-ui/)
+          src=pathlib.Path('web-ui')
+          assert (src/'index.html').exists() and (src/'WebUiActivity.kt').exists(), 'commit web-ui/ first'
+          assets=app/'src/main/assets/web-ui'; assets.mkdir(parents=True,exist_ok=True)
+          shutil.copy(src/'index.html',assets/'index.html')
+          assert 'AgentBridge' in (assets/'index.html').read_text()
           # v34: Arabic resources (core screens; missing strings fall back to English)
           ar_src=src/'values-ar'
           if ar_src.exists():
@@ -62,7 +63,7 @@ jobs:
           if 'android:name="ar"' not in _l:
               _l=_l.replace('<locale android:name="en"/>','<locale android:name="en"/>\n    <locale android:name="ar"/>',1); _lc.write_text(_l)
           assert 'android:name="ar"' in _lc.read_text()
-          shutil.copy(src/'AnmeUiActivity.kt',app/'src/main/java/com/openminis/app/AnmeUiActivity.kt')
+          shutil.copy(src/'WebUiActivity.kt',app/'src/main/java/com/openminis/app/WebUiActivity.kt')
           if (src/'short-reply-skill.md').exists():
               sk=app/'src/main/assets/skills'; sk.mkdir(parents=True,exist_ok=True)
               shutil.copy(src/'short-reply-skill.md',sk/'short-reply-skill.md')
@@ -99,7 +100,7 @@ jobs:
               assert old2 in s; s=s.replace(old2,new2,1)
               ma.write_text(s)
           assert 'featureRoute' in ma.read_text()
-          _native=(app/'src/main/java/com/openminis/app/AnmeUiActivity.kt').read_text(); _keys=set(re.findall(r'Feature\("([^"]+)"',_native)); _missing=[k for k in _keys if ('"'+k+'" ->') not in ma.read_text()]; assert not _missing, _missing; assert len(_keys)>=67, len(_keys)
+          _html=(assets/'index.html').read_text(); _keys=set(re.findall(r'data-k="([^"]+)"',_html)); _missing=[k for k in _keys if ('"'+k+'" ->') not in ma.read_text()]; assert not _missing, _missing
           # v34: chat text -> real model (HomeBus send), honest labels in web UI
           hb=app/'src/main/java/io/github/nanomuse/ui/home/HomeBus.kt'; h=hb.read_text()
           if 'SendComposer' not in h:
@@ -546,7 +547,7 @@ jobs:
               g.write_text(t)
           assert "nanomuse.cn" not in g.read_text()
           print("connector secrets patch ok")
-          # v36: native UI replaces old home/chat; send stays in AnmeUiActivity,
+          # v37: new UI replaces old home/chat; send stays in WebUiActivity,
           # real model/tools run behind it via HeadlessChatRunner.
           hr=app/'src/main/java/com/openminis/app/debug/HeadlessChatRunner.kt'; h=hr.read_text()
           if 'localComposer' not in h:
@@ -555,18 +556,20 @@ jobs:
               old='app.chatRepository.dao.updateSource(s.id, "debug")'
               assert old in h; h=h.replace(old,'app.chatRepository.dao.updateSource(s.id, source)',1)
               old='persistentTurn: String? = null, // nanoMuse: persistent Hub results and stops name this turn.'
-              assert old in h; h=h.replace(old,old+chr(10)+'        localComposer: Boolean = false, // v36: native UI is the local composer',1)
+              assert old in h; h=h.replace(old,old+chr(10)+'        localComposer: Boolean = false, // v37: new UI is the local composer',1)
               old='        vm.sendMessage(text)'
               assert h.count(old)==1, h.count(old)
               h=h.replace(old,'        if (localComposer) vm.nmSendComposer(text) else vm.sendMessage(text)',1)
               hr.write_text(h)
           assert 'localComposer: Boolean = false' in hr.read_text()
           assert 'vm.nmSendComposer(text)' in hr.read_text()
-          _native=(app/'src/main/java/com/openminis/app/AnmeUiActivity.kt').read_text()
-          assert 'HeadlessChatRunner.prompt' in _native and 'localComposer = true' in _native
-          assert 'putExtra("chatText"' not in _native, 'v36 send must not open old chat'
-          assert 'WebView' not in _native and 'AgentBridge' not in _native
-          print('v36 native-UI-only chat ok')
+          _web=(app/'src/main/java/com/openminis/app/WebUiActivity.kt').read_text()
+          assert 'HeadlessChatRunner.prompt' in _web and 'localComposer = true' in _web
+          assert 'putExtra("chatText"' not in _web, 'v37 send must not open old chat'
+          _html=(assets/'index.html').read_text()
+          assert 'v37-new-ui-only' in _html and 'window.sendText' in _html
+          assert "AgentBridge.openNative('tab_'" not in _html.split('v37-new-ui-only')[1]
+          print('v37 new-UI-only chat ok')
           print('v34 patch ok')
           PY
       - uses: actions/setup-java@v4
@@ -585,13 +588,13 @@ jobs:
           export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
           export PATH="$GOPATH/bin:$PATH"
           bash scripts/android/build-natives.sh
-      - name: Build APK v36
+      - name: Build APK v37
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-36-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-35-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-debug-apk
-          path: agent-computer-36-debug.apk
+          path: agent-computer-35-debug.apk
