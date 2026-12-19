@@ -1,0 +1,94 @@
+name: v31-full-test
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download v31 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/releases/assets/907957640 -H 'Accept: application/octet-stream' > /tmp/v31.apk
+          ls -lh /tmp/v31.apk
+      - name: Write test script
+        run: |
+          mkdir -p /tmp/v31wf
+          base64 -d > /tmp/v31wf/test.py <<'B64'
+aW1wb3J0IHN1YnByb2Nlc3MsIG9zLCB0aW1lLCBqc29uLCByZQpQS0c9ImRldi5hbm1lcGxhay5h
+Z2VudCI7IE9VVD0idjMxLWZ1bGwiOyBvcy5tYWtlZGlycyhPVVQsZXhpc3Rfb2s9VHJ1ZSkKZGVm
+IGFkYigqYSx0aW1lb3V0PTkwKToKIHI9c3VicHJvY2Vzcy5ydW4oWyJhZGIiLCphXSxjYXB0dXJl
+X291dHB1dD1UcnVlLHRleHQ9VHJ1ZSx0aW1lb3V0PXRpbWVvdXQpCiBwcmludCgiYWRiIiwiICIu
+am9pbihhKSwiPT4iLChyLnN0ZG91dCtyLnN0ZGVycikuc3RyaXAoKVs6MjAwXSxmbHVzaD1UcnVl
+KTsgcmV0dXJuIHIuc3Rkb3V0K3Iuc3RkZXJyCmRlZiBzaG90KG4pOgogd2l0aCBvcGVuKGYie09V
+VH0ve259Iiwid2IiKSBhcyBmOiBzdWJwcm9jZXNzLnJ1bihbImFkYiIsImV4ZWMtb3V0Iiwic2Ny
+ZWVuY2FwIiwiLXAiXSxzdGRvdXQ9ZikKIHByaW50KCJzaG90IixuLG9zLnBhdGguZ2V0c2l6ZShm
+IntPVVR9L3tufSIpLGZsdXNoPVRydWUpCmRlZiB0ZXh0cygpOgogYWRiKCJzaGVsbCIsInVpYXV0
+b21hdG9yIiwiZHVtcCIsIi9zZGNhcmQvdWkueG1sIikKIHg9YWRiKCJzaGVsbCIsImNhdCIsIi9z
+ZGNhcmQvdWkueG1sIikKIHJldHVybiBzb3J0ZWQoc2V0KHJlLmZpbmRhbGwocid0ZXh0PSIoW14i
+XXsyLDYwfSkiJyx4KSkpWzo0MF0Kc3RlcHM9W10KZGVmIHN0ZXAobGFiZWwsZm4sd2FpdD0zKToK
+IHRyeTogZm4oKTsgdGltZS5zbGVlcCh3YWl0KTsgc2hvdChmIntsZW4oc3RlcHMpKzE6MDJkfS17
+bGFiZWx9LnBuZyIpCiBleGNlcHQgRXhjZXB0aW9uIGFzIGU6IHByaW50KCJFUlIiLGxhYmVsLGUs
+Zmx1c2g9VHJ1ZSkKIHN0ZXBzLmFwcGVuZCh7InN0ZXAiOmxhYmVsLCJ0ZXh0cyI6dGV4dHMoKX0p
+CmRlZiB0YXAoeCx5KTogcmV0dXJuIGxhbWJkYTogYWRiKCJzaGVsbCIsImlucHV0IiwidGFwIixz
+dHIoeCksc3RyKHkpKQpkZWYgYmFjaygpOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJrZXlldmVudCIs
+IjQiKQpyZXBvcnQ9eyJhYmlsaXN0IjphZGIoInNoZWxsIiwiZ2V0cHJvcCIsInJvLnByb2R1Y3Qu
+Y3B1LmFiaWxpc3QiKS5zdHJpcCgpfQpwcmludChhZGIoImluc3RhbGwiLCItciIsIi0tYWJpIiwi
+YXJtNjQtdjhhIiwiL3RtcC92MzEuYXBrIikpCnJlcG9ydFsiaW5zdGFsbGVkIl09UEtHIGluIGFk
+Yigic2hlbGwiLCJwbSIsImxpc3QiLCJwYWNrYWdlcyIsUEtHKQpyZWM9c3VicHJvY2Vzcy5Qb3Bl
+bihbImFkYiIsInNoZWxsIiwic2NyZWVucmVjb3JkIiwiLS1iaXQtcmF0ZSIsIjQwMDAwMDAiLCIt
+LXNpemUiLCI3MjB4MTYwMCIsIi9zZGNhcmQvdjMxLWZ1bGwubXA0Il0pCnRpbWUuc2xlZXAoMikK
+c3RlcCgibGF1bmNoIixsYW1iZGE6IGFkYigic2hlbGwiLCJtb25rZXkiLCItcCIsUEtHLCItYyIs
+ImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiwiMSIpLDEyKQpzdGVwKCJjbG9zZS1h
+bm5vdW5jZW1lbnQiLHRhcCg5NzUsNjA1KSkKZm9yIGkseCBpbiBbKDIsMzU1KSwoMyw1NDApLCg0
+LDcyNSksKDUsOTA1KSwoMSwxNzUpXToKIHN0ZXAoZiJ0YWJ7aX0iLHRhcCh4LDIyMzUpKQpzdGVw
+KCJwbHVzLWJ1dHRvbiIsdGFwKDEwOCwyMDc1KSk7IHN0ZXAoInBsdXMtYmFjayIsYmFjaykKc3Rl
+cCgiaW5wdXQtZm9jdXMiLHRhcCg1MDAsMjA3NSksMikKc3RlcCgidHlwZS1oZWxsbyIsbGFtYmRh
+OiBhZGIoInNoZWxsIiwiaW5wdXQiLCJ0ZXh0IiwiaGVsbG8iKSwyKQpzdGVwKCJzZW5kIix0YXAo
+OTc1LDIwNzUpLDgpCnN0ZXAoImRvdHMtbWVudSIsdGFwKDk3NSwzMTApKTsgc3RlcCgiZG90cy1i
+YWNrIixiYWNrKQpzdGVwKCJsaWtlIix0YXAoMTAwLDE5MTApKQpzdGVwKCJzaWRlLW1lbnUiLHRh
+cCgxMDAsMzEwKSkKc3RlcCgiZGV2aWNlcyIsdGFwKDQwMCw1MTUpKTsgc3RlcCgiZGV2aWNlcy1i
+YWNrIixiYWNrKQpzdGVwKCJzaWRlLW1lbnUyIix0YXAoMTAwLDMxMCkpCnN0ZXAoInNldHRpbmdz
+LWdlYXIiLHRhcCg5MCwyMjY1KSw1KTsgc3RlcCgic2V0dGluZ3Mtc2Nyb2xsIixsYW1iZGE6IGFk
+Yigic2hlbGwiLCJpbnB1dCIsInN3aXBlIiwiNTQwIiwiMTgwMCIsIjU0MCIsIjcwMCIsIjQwMCIp
+KQpzdGVwKCJzZXR0aW5ncy1iYWNrIixiYWNrKQpzdGVwKCJzaWRlLW1lbnUzIix0YXAoMTAwLDMx
+MCkpCnN0ZXAoInNlYXJjaCIsdGFwKDU0MCwyMjY1KSwyKTsgc3RlcCgic2VhcmNoLWJhY2siLGJh
+Y2spOyBzdGVwKCJzZWFyY2gtYmFjazIiLGJhY2spCnN0ZXAoInNpZGUtbWVudTQiLHRhcCgxMDAs
+MzEwKSkKc3RlcCgibmV3LWNoYXQtcGVuY2lsIix0YXAoODU1LDIyNjUpLDUpCnN0ZXAoImZpbmFs
+IixsYW1iZGE6IE5vbmUpCnJlcG9ydFsic3RlcHMiXT1zdGVwcwpyZXBvcnRbImNyYXNoZXMiXT1h
+ZGIoInNoZWxsIiwibG9nY2F0IiwiLWQiLCItdCIsIjMwMCIsIio6RSIpWy0yMDAwOl0KYWRiKCJz
+aGVsbCIsInBraWxsIiwiLUlOVCIsInNjcmVlbnJlY29yZCIpOyB0aW1lLnNsZWVwKDMpCnRyeTog
+cmVjLndhaXQodGltZW91dD0xNSkKZXhjZXB0IEV4Y2VwdGlvbjogcmVjLmtpbGwoKQphZGIoInB1
+bGwiLCIvc2RjYXJkL3YzMS1mdWxsLm1wNCIsZiJ7T1VUfS92MzEtZnVsbC5tcDQiKQpyZXBvcnRb
+InZpZGVvX2J5dGVzIl09b3MucGF0aC5nZXRzaXplKGYie09VVH0vdjMxLWZ1bGwubXA0IikgaWYg
+b3MucGF0aC5leGlzdHMoZiJ7T1VUfS92MzEtZnVsbC5tcDQiKSBlbHNlIDAKanNvbi5kdW1wKHJl
+cG9ydCxvcGVuKGYie09VVH0vcmVwb3J0Lmpzb24iLCJ3IiksZW5zdXJlX2FzY2lpPUZhbHNlLGlu
+ZGVudD0xKQpwcmludChqc29uLmR1bXBzKHJlcG9ydCxlbnN1cmVfYXNjaWk9RmFsc2UpWzozMDAw
+XSxmbHVzaD1UcnVlKQo=
+B64
+      - name: Run emulator with ARM translation, install v31, tap, record
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: python3 /tmp/v31wf/test.py; ls -l v31-full/
+      - name: Upload proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v31-full
+          path: v31-full/
+          if-no-files-found: warn
