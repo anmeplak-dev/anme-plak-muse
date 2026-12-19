@@ -128,6 +128,8 @@ def visible_texts(xml):
 # --- install already done by workflow; launch ---
 report["installed"] = PKG in adb("shell", "pm", "list", "packages", PKG)
 adb("logcat", "-c")
+rec = subprocess.Popen(["adb","shell","screenrecord","--time-limit","170","/sdcard/v31-test.mp4"])
+time.sleep(1)
 launch()
 report["foreground_after_launch"] = foreground()
 report["pid"] = adb("shell", "pidof", PKG).strip()
@@ -190,6 +192,13 @@ for i, e in enumerate(uniq[:8], 1):
         launch()
 
 shot("99-final.png")
+try:
+    rec.terminate()
+except Exception:
+    pass
+time.sleep(3)
+adb("pull","/sdcard/v31-test.mp4",os.path.join(OUT,"v31-test.mp4"))
+report["video_bytes"]=os.path.getsize(os.path.join(OUT,"v31-test.mp4")) if os.path.exists(os.path.join(OUT,"v31-test.mp4")) else 0
 report["foreground_final"] = foreground()
 report["pid_final"] = adb("shell", "pidof", PKG).strip()
 log = adb("logcat", "-d", "-t", "800")
