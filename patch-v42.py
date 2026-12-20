@@ -133,3 +133,64 @@ model.write_text(s)
 print('OnboardingModelSelection wrapped in black/wine scheme')
 
 print('V42_PATCH_OK')
+
+# --- fixes from emulator screenshots (v42 first run) ---
+for f in (first, cloud):
+    s = f.read_text()
+    s = s.replace('unfocusedLabelColor = Color(0xFFB8B8BE),',
+                  'unfocusedLabelColor = Color(0xFFB8B8BE),\n'
+                  '                    disabledTextColor = Color(0xFF8A8A92),\n'
+                  '                    disabledLabelColor = Color(0xFF8A8A92),\n'
+                  '                    disabledBorderColor = Color(0xFF2A2A30),')
+    s = s.replace('colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC1122F), contentColor = Color.White)',
+                  'colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC1122F), contentColor = Color.White, '
+                  'disabledContainerColor = Color(0xFF4A0A18), disabledContentColor = Color(0xFFB8B8BE))')
+    f.write_text(s)
+print('disabled colours fixed')
+
+acct = base / 'io/github/nanomuse/ui/cloud/CloudAccountScreen.kt'
+s = acct.read_text()
+i = s.index('fun CommunityNoticeCard')
+head, tail = s[:i], s[i:]
+assert 'MuseCard(inset = inset) {' in tail
+tail = tail.replace('MuseCard(inset = inset) {',
+    'androidx.compose.material3.Surface(color = Color(0xFF1A1A1E), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), '
+    'modifier = Modifier.fillMaxWidth().padding(horizontal = inset)) {', 1)
+tail = tail.replace('tint = MuseTones.action', 'tint = Color(0xFFC1122F)')
+tail = tail.replace('tint = MaterialTheme.colorScheme.onSurfaceVariant', 'tint = Color(0xFFB8B8BE)')
+tail = tail.replace('color = MaterialTheme.colorScheme.onSurface,', 'color = Color(0xFFB8B8BE),')
+tail = tail.replace('style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))',
+                    'style = MaterialTheme.typography.titleSmall, color = Color.White, modifier = Modifier.weight(1f))')
+acct.write_text(head + tail)
+print('CommunityNoticeCard darkened')
+
+chrome = base / 'io/github/nanomuse/ui/muse/MuseChrome.kt'
+s = chrome.read_text()
+assert '.background(MuseTones.surface)' in s
+s = s.replace('.background(MuseTones.surface)', '.background(MaterialTheme.colorScheme.surfaceVariant)')
+chrome.write_text(s)
+comp = base / 'com/openminis/app/ui/settings/SettingsComponents.kt'
+s = comp.read_text()
+assert 'io.github.nanomuse.ui.home.MuseTones.surface' in s
+s = s.replace('.background(io.github.nanomuse.ui.home.MuseTones.surface)',
+              '.background(MaterialTheme.colorScheme.surfaceVariant)')
+comp.write_text(s)
+print('disc/settings-card follow scheme')
+
+addp = base / 'com/openminis/app/ui/settings/AddProviderScreen.kt'
+s = addp.read_text()
+assert 'darkColorScheme' not in s
+s = s.replace('import androidx.compose.material3.MaterialTheme',
+              'import androidx.compose.material3.MaterialTheme\nimport androidx.compose.material3.darkColorScheme', 1)
+assert '    when (step) {' in s
+s = s.replace('    when (step) {',
+    '    MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFC1122F), onPrimary = Color.White, '
+    'background = Color.Black, surface = Color.Black, onSurface = Color.White, '
+    'onSurfaceVariant = Color(0xFFB8B8BE), surfaceVariant = Color(0xFF1A1A1E), '
+    'outlineVariant = Color(0xFF2E2E33))) {\n    when (step) {', 1)
+anchor = '    }\n}\n\n/** Display order'
+assert anchor in s
+s = s.replace(anchor, '    }\n    }\n}\n\n/** Display order', 1)
+addp.write_text(s)
+print('AddProvider black/wine wrapper')
+print('V42_FIXES_OK')

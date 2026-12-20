@@ -33,7 +33,9 @@ def tap_text(text, wait=3):
 
 adb("install", "-r", "agent-computer-42-debug.apk", timeout=300)
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-time.sleep(8)
+for _ in range(20):
+    time.sleep(3)
+    if "Sign in" in dump(): break
 shot("01-welcome")
 xml = dump()
 print("welcome has Sign in:", "Sign in" in xml, flush=True)
