@@ -1,0 +1,62 @@
+name: v30-login-shot
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download v30 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/releases/assets/910013438 -H 'Accept: application/octet-stream' > /tmp/v30.apk
+          ls -lh /tmp/v30.apk
+      - name: Write script
+        run: |
+          mkdir -p /tmp/v30wf
+          base64 -d > /tmp/v30wf/test.py <<'B64'
+          CmltcG9ydCBzdWJwcm9jZXNzLCBvcywgdGltZQpQS0c9ImRldi5hbm1lcGxhay5hZ2VudCI7IE9V
+          VD0idjMwLWxvZ2luIjsgb3MubWFrZWRpcnMoT1VULCBleGlzdF9vaz1UcnVlKQpkZWYgYWRiKCph
+          KToKICAgIHI9c3VicHJvY2Vzcy5ydW4oWyJhZGIiLCphXSxjYXB0dXJlX291dHB1dD1UcnVlLHRl
+          eHQ9VHJ1ZSx0aW1lb3V0PTEyMCkKICAgIHByaW50KCJhZGIiLCIgIi5qb2luKGEpLCI9PiIsKHIu
+          c3Rkb3V0K3Iuc3RkZXJyKS5zdHJpcCgpWzoyMDBdLGZsdXNoPVRydWUpOyByZXR1cm4gci5zdGRv
+          dXQrci5zdGRlcnIKZGVmIHNob3Qobik6CiAgICB3aXRoIG9wZW4oZiJ7T1VUfS97bn0ucG5nIiwi
+          d2IiKSBhcyBmOiBzdWJwcm9jZXNzLnJ1bihbImFkYiIsImV4ZWMtb3V0Iiwic2NyZWVuY2FwIiwi
+          LXAiXSxzdGRvdXQ9ZikKICAgIHByaW50KCJzaG90IixuLG9zLnBhdGguZ2V0c2l6ZShmIntPVVR9
+          L3tufS5wbmciKSxmbHVzaD1UcnVlKQpkZWYgdGFwKHgseSx3PTMpOgogICAgYWRiKCJzaGVsbCIs
+          ImlucHV0IiwidGFwIixzdHIoeCksc3RyKHkpKTsgdGltZS5zbGVlcCh3KQpwcmludChhZGIoImlu
+          c3RhbGwiLCItciIsIi0tYWJpIiwiYXJtNjQtdjhhIiwiL3RtcC92MzAuYXBrIikpCmFkYigic2hl
+          bGwiLCJtb25rZXkiLCItcCIsUEtHLCItYyIsImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5D
+          SEVSIiwiMSIpOyB0aW1lLnNsZWVwKDEyKQpzaG90KCIwMS1sYXVuY2giKQp0YXAoOTc1LDYwNSwy
+          KSAgICMgY2xvc2UgYW5ub3VuY2VtZW50IFgKYWRiKCJzaGVsbCIsImlucHV0Iiwia2V5ZXZlbnQi
+          LCI0Iik7IHRpbWUuc2xlZXAoMikgICMgaGlkZSBrZXlib2FyZApzaG90KCIwMi1ob21lIikKdGFw
+          KDEwMCwzMTAsMyk7IHNob3QoIjAzLXNpZGUtbWVudSIpCnRhcCg0MDAsNTE1LDQpOyBzaG90KCIw
+          NC1kZXZpY2VzIikKdGFwKDU0MCw5MDAsNSk7IHNob3QoIjA1LXNpZ24taW4iKQpwcmludCgiZG9u
+          ZSIpCg==
+          B64
+      - name: Run emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: python3 /tmp/v30wf/test.py; ls -l v30-login/
+      - name: Upload proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v30-login
+          path: v30-login/
+          if-no-files-found: warn
