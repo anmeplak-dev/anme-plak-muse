@@ -1,0 +1,96 @@
+name: v40-model-test
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download v40 APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50571131938 --repo ${{ github.repository }} --name agent-computer-debug-apk --dir /tmp/v40dl
+          cp /tmp/v40dl/agent-computer-40-debug.apk /tmp/v40.apk
+          ls -lh /tmp/v40.apk
+      - name: Write test script
+        run: |
+          mkdir -p /tmp/v40wf
+          base64 -d > /tmp/v40wf/test.py <<'B64'
+          aW1wb3J0IHN1YnByb2Nlc3MsIG9zLCB0aW1lLCBqc29uLCByZQpQS0c9ImRldi5hbm1lcGxhay5h
+          Z2VudCI7IE9VVD0idjQwLXRlc3QiOyBvcy5tYWtlZGlycyhPVVQsZXhpc3Rfb2s9VHJ1ZSkKZGVm
+          IGFkYigqYSx0aW1lb3V0PTkwKToKICAgIHI9c3VicHJvY2Vzcy5ydW4oWyJhZGIiLCphXSxjYXB0
+          dXJlX291dHB1dD1UcnVlLHRleHQ9VHJ1ZSx0aW1lb3V0PXRpbWVvdXQpCiAgICBwcmludCgiYWRi
+          IiwiICIuam9pbihhKSwiPT4iLChyLnN0ZG91dCtyLnN0ZGVycikuc3RyaXAoKVs6MjAwXSxmbHVz
+          aD1UcnVlKTsgcmV0dXJuIHIuc3Rkb3V0K3Iuc3RkZXJyCmRlZiBzaG90KG4pOgogICAgd2l0aCBv
+          cGVuKGYie09VVH0ve259LnBuZyIsIndiIikgYXMgZjogc3VicHJvY2Vzcy5ydW4oWyJhZGIiLCJl
+          eGVjLW91dCIsInNjcmVlbmNhcCIsIi1wIl0sc3Rkb3V0PWYpCmRlZiBkdW1wKCk6CiAgICBhZGIo
+          InNoZWxsIiwidWlhdXRvbWF0b3IiLCJkdW1wIiwiL3NkY2FyZC91aS54bWwiKQogICAgcmV0dXJu
+          IGFkYigic2hlbGwiLCJjYXQiLCIvc2RjYXJkL3VpLnhtbCIpCmRlZiB0ZXh0cyh4KTogcmV0dXJu
+          IHNvcnRlZChzZXQocmUuZmluZGFsbChyJ3RleHQ9IihbXiJdezIsODB9KSInLHgpKSlbOjYwXQpz
+          dGVwcz1bXQpkZWYgc3RlcChsYWJlbCx3YWl0PTMpOgogICAgdGltZS5zbGVlcCh3YWl0KTsgeD1k
+          dW1wKCk7IHNob3QoZiJ7bGVuKHN0ZXBzKSsxOjAyZH0te2xhYmVsfSIpCiAgICBzdGVwcy5hcHBl
+          bmQoeyJzdGVwIjpsYWJlbCwidGV4dHMiOnRleHRzKHgpfSk7IHByaW50KGxhYmVsLHRleHRzKHgp
+          LGZsdXNoPVRydWUpOyByZXR1cm4geApkZWYgdGFwX3h5KHgseSk6IGFkYigic2hlbGwiLCJpbnB1
+          dCIsInRhcCIsc3RyKHgpLHN0cih5KSkKZGVmIHRhcF90ZXh0KHgsbmVlZGxlLGV4YWN0PUZhbHNl
+          KToKICAgIGZvciBtIGluIHJlLmZpbmRpdGVyKHIndGV4dD0iKFteIl0qKSJbXj5dKmJvdW5kcz0i
+          XFsoXGQrKSwoXGQrKVxdXFsoXGQrKSwoXGQrKVxdIicseCk6CiAgICAgICAgdD1tLmdyb3VwKDEp
+          CiAgICAgICAgaWYgKHQ9PW5lZWRsZSBpZiBleGFjdCBlbHNlIG5lZWRsZS5sb3dlcigpIGluIHQu
+          bG93ZXIoKSk6CiAgICAgICAgICAgIHRhcF94eSgoaW50KG0uZ3JvdXAoMikpK2ludChtLmdyb3Vw
+          KDQpKSkvLzIsKGludChtLmdyb3VwKDMpKStpbnQobS5ncm91cCg1KSkpLy8yKQogICAgICAgICAg
+          ICBwcmludCgidGFwX3RleHQiLG5lZWRsZSwiLT4iLHQsZmx1c2g9VHJ1ZSk7IHJldHVybiBUcnVl
+          CiAgICBwcmludCgiTk9UIEZPVU5EIixuZWVkbGUsZmx1c2g9VHJ1ZSk7IHJldHVybiBGYWxzZQpk
+          ZWYgYmFjaygpOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJrZXlldmVudCIsIjQiKQpkZWYgdHlwZV90
+          ZXh0KHMpOiBhZGIoInNoZWxsIiwiaW5wdXQiLCJ0ZXh0IixzLnJlcGxhY2UoIiAiLCIlcyIpKQpy
+          ZXBvcnQ9e30KcHJpbnQoYWRiKCJpbnN0YWxsIiwiLXIiLCItLWFiaSIsImFybTY0LXY4YSIsIi90
+          bXAvdjQwLmFwayIpKQpyZXBvcnRbImluc3RhbGxlZCJdPVBLRyBpbiBhZGIoInNoZWxsIiwicG0i
+          LCJsaXN0IiwicGFja2FnZXMiLFBLRykKcmVjPXN1YnByb2Nlc3MuUG9wZW4oWyJhZGIiLCJzaGVs
+          bCIsInNjcmVlbnJlY29yZCIsIi0tYml0LXJhdGUiLCI0MDAwMDAwIiwiLS1zaXplIiwiNzIweDE2
+          MDAiLCIvc2RjYXJkL3Y0MC10ZXN0Lm1wNCJdKQp0aW1lLnNsZWVwKDIpCmFkYigic2hlbGwiLCJt
+          b25rZXkiLCItcCIsUEtHLCItYyIsImFuZHJvaWQuaW50ZW50LmNhdGVnb3J5LkxBVU5DSEVSIiwi
+          MSIpCng9c3RlcCgibGF1bmNoIiwxNSkKdGFwX3h5KDk3NSw2MDUpOyB4PXN0ZXAoImNsb3NlLWFu
+          bm91bmNlbWVudCIsMik7IGJhY2soKTsgeD1zdGVwKCJob21lIiwzKQp0YXBfdGV4dCh4LCJOb3Qg
+          bm93IixleGFjdD1UcnVlKQp0YXBfeHkoNTAwLDIwNzUpOyB0aW1lLnNsZWVwKDEpCnR5cGVfdGV4
+          dCgiV2hvIGFyZSB5b3U/IFJlcGx5IGluIEFyYWJpYyIpCng9c3RlcCgidHlwZWQiLDIpCnRhcF94
+          eSg5NzUsMTQzNSkKeD1zdGVwKCJzZW50IiwxMCkKZm9yIGkgaW4gcmFuZ2UoMTApOgogICAgeD1z
+          dGVwKGYid2FpdC1yZXBseS17aSsxfSIsMTApCiAgICBqb2luZWQ9IiAiLmpvaW4odGV4dHMoeCkp
+          CiAgICBpZiBhbnkoIlx1MDYwMCI8PWM8PSJcdTA2ZmYiIGZvciBjIGluIGpvaW5lZCk6IGJyZWFr
+          CiAgICBpZiAiZXJyb3IiIGluIGpvaW5lZC5sb3dlcigpIG9yICJxdW90YSIgaW4gam9pbmVkLmxv
+          d2VyKCk6IGJyZWFrCnJlcG9ydFsic3RlcHMiXT1zdGVwcwpyZXBvcnRbImNyYXNoZXMiXT1hZGIo
+          InNoZWxsIiwibG9nY2F0IiwiLWQiLCItdCIsIjMwMCIsIio6RSIpWy0yMDAwOl0KYWRiKCJzaGVs
+          bCIsInBraWxsIiwiLUlOVCIsInNjcmVlbnJlY29yZCIpOyB0aW1lLnNsZWVwKDMpCnRyeTogcmVj
+          LndhaXQodGltZW91dD0xNSkKZXhjZXB0IEV4Y2VwdGlvbjogcmVjLmtpbGwoKQphZGIoInB1bGwi
+          LCIvc2RjYXJkL3Y0MC10ZXN0Lm1wNCIsZiJ7T1VUfS92NDAtdGVzdC5tcDQiKQpyZXBvcnRbInZp
+          ZGVvX2J5dGVzIl09b3MucGF0aC5nZXRzaXplKGYie09VVH0vdjQwLXRlc3QubXA0IikgaWYgb3Mu
+          cGF0aC5leGlzdHMoZiJ7T1VUfS92NDAtdGVzdC5tcDQiKSBlbHNlIDAKanNvbi5kdW1wKHJlcG9y
+          dCxvcGVuKGYie09VVH0vcmVwb3J0Lmpzb24iLCJ3IiksZW5zdXJlX2FzY2lpPUZhbHNlLGluZGVu
+          dD0xKQpwcmludCgiRE9ORSIscmVwb3J0WyJpbnN0YWxsZWQiXSxyZXBvcnRbInZpZGVvX2J5dGVz
+          Il0sZmx1c2g9VHJ1ZSkK
+          B64
+          python3 -m py_compile /tmp/v40wf/test.py && echo SCRIPT_OK
+      - name: Run emulator, ask agent directly, record
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: python3 /tmp/v40wf/test.py; ls -l v40-test/
+      - name: Upload proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v40-test
+          path: v40-test/
+          if-no-files-found: warn
