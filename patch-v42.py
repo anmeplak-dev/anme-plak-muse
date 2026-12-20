@@ -194,3 +194,10 @@ s = s.replace(anchor, '    }\n    }\n}\n\n/** Display order', 1)
 addp.write_text(s)
 print('AddProvider black/wine wrapper')
 print('V42_FIXES_OK')
+
+# sign-in back disc is white in light scheme: drop disc, white arrow on black
+s = cloud.read_text()
+assert 'MuseTopAppBar(' in s
+s = s.replace('MuseTopAppBar(\n                title = {},', 'MuseTopAppBar(\n                disc = false,\n                title = {},', 1)
+cloud.write_text(s)
+print('sign-in disc off')
