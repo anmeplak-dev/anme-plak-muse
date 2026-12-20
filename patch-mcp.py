@@ -45,6 +45,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.runBlocking
 
 /**
  * Stateless MCP Streamable HTTP server (protocol 2025-06-18).
@@ -69,7 +70,7 @@ class McpServer(private val context: Context) {
         private const val PORT = 8766
         private const val PROTOCOL_VERSION = "2025-06-18"
         private const val SERVER_NAME = "anme-agent"
-        private const val SERVER_VERSION = "0.45.0"
+        private const val SERVER_VERSION = "0.46.0"
         private const val TOKEN_FILE = "mcp-token.txt"
         private const val MAX_BODY_BYTES = 1536 * 1024
         private const val MAX_HEADER_BYTES = 16 * 1024
@@ -82,6 +83,13 @@ class McpServer(private val context: Context) {
         fun isEnabled(context: Context): Boolean =
             context.getSharedPreferences("mcp", Context.MODE_PRIVATE).getBoolean("mcp_enabled", true)
         fun isRunning(): Boolean = instance?.started == true
+        // ANME: agent_ask is off by default; ANME enables it himself.
+        fun isAgentAskEnabled(context: Context): Boolean =
+            context.getSharedPreferences("mcp", Context.MODE_PRIVATE).getBoolean("mcp_agent_ask", false)
+        fun setAgentAskEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("mcp", Context.MODE_PRIVATE).edit()
+                .putBoolean("mcp_agent_ask", enabled).apply()
+        }
         fun startIfEnabled(context: Context) {
             if (isEnabled(context)) McpServer(context.applicationContext).start()
         }
@@ -257,7 +265,7 @@ class McpServer(private val context: Context) {
         }
         private val TOOL_NAMES = listOf(
             "ping", "app_info", "capabilities_list", "device_status", "echo_text",
-            "channel_post", "channel_list", "channel_reply", "channel_replies",
+            "channel_post", "channel_list", "channel_reply", "channel_replies", "agent_ask",
         )
     }
 
@@ -660,6 +668,10 @@ class McpServer(private val context: Context) {
                 .put("imageBase64", JSONObject().put("type", "string").put("maxLength", MAX_IMAGE_B64))
                 .put("imageMimeType", JSONObject().put("type", "string")),
             JSONArray().put("messageId")))
+        .put(toolDef("agent_ask", "Ask this app's agent a question and wait for its reply (up to 3 minutes). Only works when the owner enables it in Settings > MCP and channel. The message is marked as coming from an external model, not the owner.",
+            JSONObject().put("sender", JSONObject().put("type", "string"))
+                .put("text", JSONObject().put("type", "string").put("maxLength", MAX_ECHO_CHARS)),
+            JSONArray().put("text")))
         .put(toolDef("channel_replies", "Read replies to a channel message; images return as MCP image content.",
             JSONObject().put("messageId", JSONObject().put("type", "string")),
             JSONArray().put("messageId")))
@@ -674,7 +686,7 @@ class McpServer(private val context: Context) {
 
     private fun callTool(params: JSONObject, scope: String): JSONObject {
         val name = params.optString("name", "")
-        if (scope == "channel" && name !in listOf("ping", "channel_post", "channel_list", "channel_reply", "channel_replies")) {
+        if (scope == "channel" && name !in listOf("ping", "channel_post", "channel_list", "channel_reply", "channel_replies", "agent_ask")) {
             throw RpcException(-32001, "Paired models may only use the channel tools")
         }
         val args = params.optJSONObject("arguments") ?: JSONObject()
@@ -754,6 +766,44 @@ class McpServer(private val context: Context) {
                         .put("data", image).put("mimeType", r.optString("imageMimeType", "image/png")))
                 }
                 return JSONObject().put("content", content).put("structuredContent", structured).put("isError", false)
+            }
+            "agent_ask" -> {
+                if (!isAgentAskEnabled(context)) {
+                    throw RpcException(-32001, "agent_ask is off; the owner can enable it in Settings > MCP and channel")
+                }
+                val text = args.opt("text") as? String
+                    ?: throw RpcException(-32602, "agent_ask requires a string 'text' argument")
+                if (text.isEmpty() || text.length > MAX_ECHO_CHARS) throw RpcException(-32602, "text is empty or too long")
+                val sender = args.optString("sender", "external model").take(80)
+                val result = runBlocking {
+                    val app = context.applicationContext as? com.openminis.app.MinisApp
+                        ?: throw RpcException(-32603, "app not ready")
+                    val prefs = context.getSharedPreferences("mcp", Context.MODE_PRIVATE)
+                    var sessionId = prefs.getString("mcp_agent_session_id", null)
+                    if (sessionId == null || app.chatRepository.getSession(sessionId) == null) {
+                        val modelId = app.providerRepository.allVisibleEntries().firstOrNull()?.baseModel?.id ?: "unknown"
+                        // Dedicated visible MCP session, memory off (first version).
+                        val created = app.chatRepository.createSession(
+                            modelId = modelId, title = "MCP agent", memoryEnabled = false,
+                        )
+                        app.chatRepository.dao.updateSource(created.id, "mcp")
+                        sessionId = created.id
+                        prefs.edit().putString("mcp_agent_session_id", sessionId).apply()
+                    } else {
+                        app.chatRepository.dao.updateMemoryEnabled(sessionId, 0)
+                    }
+                    com.openminis.app.debug.HeadlessChatRunner.applyModelOverride(context, sessionId, null, null)
+                    val promptResult = com.openminis.app.debug.HeadlessChatRunner.prompt(
+                        context = context, sessionId = sessionId,
+                        text = "[External model via MCP: $sender]\n$text",
+                        wait = true, timeoutMs = 180_000,
+                    )
+                    JSONObject().put("status", promptResult.status)
+                        .put("responseText", promptResult.responseText ?: JSONObject.NULL)
+                        .put("timedOut", promptResult.timedOut)
+                        .put("sessionId", sessionId)
+                }
+                return toolResult(result, result.optString("responseText", result.toString()))
             }
             else -> throw RpcException(-32602, "Unknown tool: $name")
         }
@@ -903,6 +953,8 @@ STRINGS = {
     'nm_mcp_public_url_label': ('Public HTTPS URL (for Claude)', 'رابط https العام (لـClaude)'),
     'nm_mcp_public_url_hint': ('Paste the https link here once', 'الصق رابط https هون مرة وحدة'),
     'nm_mcp_save': ('Save', 'احفظ'),
+    'nm_mcp_agent_ask': ('Let connected models ask the agent', 'خلي النماذج المتصلة تسأل الوكيل'),
+    'nm_mcp_agent_ask_hint': ('Off by default. A connected model can ask the agent anything it can do; risky steps still ask you.', 'مطفي افتراضياً. النموذج المتصل بيقدر يطلب من الوكيل أي شي بيقدر يعمله، والخطوات الخطرة بتضل تطلب موافقتك.'),
 }
 for rel, idx in [('res/values/nm_strings.xml', 0), ('res/values-ar/nm_strings.xml', 1)]:
     f = main / rel
@@ -1019,6 +1071,22 @@ fun McpChannelScreen(onBack: () -> Unit) {
                     refresh++
                 })
             }
+            Spacer(Modifier.height(16.dp))
+            // ANME: agent_ask gate, off by default.
+            var agentAsk by remember { mutableStateOf(McpServer.isAgentAskEnabled(context)) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.nm_mcp_agent_ask),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(stringResource(if (agentAsk) R.string.nm_mcp_channel_on else R.string.nm_mcp_channel_off))
+                Switch(checked = agentAsk, onCheckedChange = {
+                    agentAsk = it
+                    McpServer.setAgentAskEnabled(context, it)
+                })
+            }
+            Text(stringResource(R.string.nm_mcp_agent_ask_hint), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.nm_mcp_url_label), style = MaterialTheme.typography.labelLarge)
             Text(url, style = MaterialTheme.typography.bodyMedium)
