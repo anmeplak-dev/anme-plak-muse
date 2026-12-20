@@ -80,7 +80,9 @@ for rel in ('mipmap-anydpi-v26/ic_launcher.xml', 'mipmap-night-anydpi-v26/ic_lau
         icon.write_text('''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/anme_logo" />
+    <foreground>
+        <inset android:drawable="@drawable/anme_logo" android:inset="17%" />
+    </foreground>
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
 ''')
@@ -89,6 +91,7 @@ for rel in ('mipmap-anydpi-v26/ic_launcher.xml', 'mipmap-night-anydpi-v26/ic_lau
 for rel in ('values/themes.xml', 'values-night/themes.xml'):
     p = res / rel
     t = p.read_text()
+    t = t.replace('@android:color/white', '@android:color/black')
     if 'windowSplashScreenBackground' not in t:
         t = t.replace('</style>', '''        <item name="android:windowSplashScreenBackground">#FF000000</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/anme_logo</item>
