@@ -647,7 +647,6 @@
     <string name="nm_welcome_skip">التخطي الآن</string>
     <string name="nm_welcome_hands_fine_print">كل شيء آخر يعمل دون هذين. وهما موجودان ضمن الإعدادات ← اليدان متى أردتهما.</string>
     <string name="nm_welcome_meet_fine_print">قبل أي شيء لا يمكن التراجع عنه (الحذف أو الإرسال أو الدفع) يتوقف ويسألك أولًا.</string>
-    <string name="nm_cloud_title">سحابة nanoMuse</string>
     <string name="nm_cloud_signin_title">البدء مع nanoMuse Cloud</string>
     <string name="nm_cloud_signin_subtitle">رمز إلى هاتفك أو بريدك، أو كلمة مرورك، متى عيّنت واحدة.</string>
     <string name="nm_cloud_mode_code">برمز</string>

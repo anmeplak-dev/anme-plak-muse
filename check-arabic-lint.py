@@ -9,7 +9,7 @@ ar_issues, total = [], 0
 for issue in root.iter("issue"):
     total += 1
     locs = [l.get("file", "") for l in issue.iter("location")]
-    if any("values-ar" in f for f in locs):
+    if issue.get("id") in ("MissingTranslation","ExtraTranslation","MissingQuantity","ImpliedQuantity","StringFormatMatches","StringFormatCount","Untranslatable") and any("values-ar" in f for f in locs):
         ar_issues.append((issue.get("id"), issue.get("message"), locs))
 print(f"lint issues total={total} values-ar={len(ar_issues)}")
 for i in ar_issues[:50]:
