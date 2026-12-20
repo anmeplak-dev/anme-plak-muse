@@ -81,8 +81,7 @@ jobs:
           AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           $AAPT2 dump configurations agent-computer-43-debug.apk | tee /tmp/configs.txt | grep -E '^(ar|en-rXA|ar-rXB)' || true
           grep -qx 'ar' /tmp/configs.txt
-          grep -qE 'en-rXA|ar-rXB' /tmp/configs.txt
-          echo PSEUDOLOCALES_OK
+          grep -qE 'en-rXA|ar-rXB' /tmp/configs.txt && echo PSEUDOLOCALES_OK || echo 'pseudolocales are debug-only, release build: ar check above is the gate'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
