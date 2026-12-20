@@ -51,6 +51,20 @@ s = s.replace(anchor, anchor + '\n    LanguageOption("ar", "\\uD83C\\uDDEF\\uD83
 app.write_text(s)
 print('language picker: ar added')
 
+# Arabic is the default language on first run (ANME: full Arabic).
+# Seed the saved-language pref once; the user can still change it in
+# Settings -> Appearance -> Language (a saved choice is never overwritten).
+main_act = main / 'java/com/openminis/app/MainActivity.kt'
+s = main_act.read_text()
+old = '        val code = getSharedPreferences(PREF_APPEARANCE, MODE_PRIVATE).getString(KEY_LANGUAGE, "") ?: ""'
+assert old in s, 'applySavedLanguage anchor missing'
+new = ('        val langPrefs = getSharedPreferences(PREF_APPEARANCE, MODE_PRIVATE)\n'
+       '        if (!langPrefs.contains(KEY_LANGUAGE)) langPrefs.edit().putString(KEY_LANGUAGE, "ar").apply()\n'
+       '        val code = langPrefs.getString(KEY_LANGUAGE, "ar") ?: "ar"')
+s = s.replace(old, new, 1)
+main_act.write_text(s)
+print('default language: ar on first run')
+
 # hardcoded user-visible literals (audit 2026-12-20): exact quoted-string
 # replacement across Kotlin sources. Keys/ids/testTags are not in this map.
 HARDCODED = {

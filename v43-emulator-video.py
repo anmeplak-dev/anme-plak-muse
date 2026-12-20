@@ -44,7 +44,7 @@ arabic = False
 for _ in range(25):
     time.sleep(3)
     xml = dump()
-    if re.search(r'[\u0600-\u06FF]', xml):
+    if "مرحباً بك" in xml or "تسجيل الدخول" in xml:
         arabic = True
         break
 print("ARABIC_ON_SCREEN:", arabic, flush=True)
@@ -54,12 +54,14 @@ shot("01-welcome-ar")
 adb("shell", "input", "swipe", "540", "1800", "540", "900", "600"); time.sleep(2)
 shot("02-welcome-scroll-ar")
 adb("shell", "input", "swipe", "540", "900", "540", "1800", "600"); time.sleep(2)
-if tap_contains("تسجيل الدخول"):
+ok_signin = tap_contains("تسجيل الدخول")
+if ok_signin:
     shot("03-sign-in-ar")
     time.sleep(2)
     adb("shell", "input", "keyevent", "4"); time.sleep(3)
     shot("04-back-welcome-ar")
-if tap_contains("API"):
+ok_key = tap_contains("API")
+if ok_key:
     shot("05-own-key-ar")
     time.sleep(3)
 # stop recording
@@ -71,6 +73,6 @@ except Exception:
 time.sleep(2)
 adb("pull", "/sdcard/v43-arabic.mp4", f"{OUT}/v43-arabic.mp4", timeout=120)
 print("video size:", os.path.getsize(f"{OUT}/v43-arabic.mp4") if os.path.exists(f"{OUT}/v43-arabic.mp4") else 0, flush=True)
-print("done arabic=", arabic, flush=True)
-if not arabic:
+print("done arabic=", arabic, "signin=", ok_signin, "ownkey=", ok_key, flush=True)
+if not (arabic and ok_signin and ok_key):
     sys.exit(2)
