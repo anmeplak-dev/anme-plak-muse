@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""v42: black + wine-red logo design on the login/setup screens themselves.
+Base is v30 behaviour (login present, no bypass, no seeded model).
+Only colours + brand mark change; layout/shape untouched.
+Usage: patch-v42.py <nanomuse-full-root> <logo-png>
+"""
+import pathlib, shutil, sys
+
+root = pathlib.Path(sys.argv[1])
+logo = pathlib.Path(sys.argv[2])
+base = root / 'android/src/android/app/src/main/java'
+res = root / 'android/src/android/app/src/main/res'
+
+WINE = 'Color(0xFFC1122F)'       # wine red, replaces action blue on login screens
+BLACK = 'Color.Black'
+FILL = 'Color(0xFF1A1A1E)'       # dark card/disc fill
+HAIR = 'Color(0xFF2E2E33)'
+WHITE = 'Color.White'
+MUTED = 'Color(0xFFB8B8BE)'
+
+def patch(path, pairs, required=True):
+    optional={'MuseTones.disc','MuseTones.hairline'}
+    s = path.read_text()
+    for old, new in pairs:
+        n = s.count(old)
+        if required and n == 0 and old not in optional:
+            raise SystemExit(f'PATCH FAILED {path.name}: not found: {old!r}')
+        s = s.replace(old, new)
+        print(f'{path.name}: {old!r} x{n}')
+    path.write_text(s)
+    return s
+
+# 1) logo drawable
+dest = res / 'drawable-nodpi'
+dest.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(logo, dest / 'anme_logo.png')
+print('logo ->', dest / 'anme_logo.png')
+
+# 2) brand mark: the new black/wine logo image instead of blue square + white N
+brand = base / 'io/github/nanomuse/ui/muse/NmBrandMark.kt'
+brand.write_text('''package io.github.nanomuse.ui.muse
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+
+/** v42: ANME's black/wine logo (red N crossed by the Akatsuki-style slash). */
+@Composable
+fun NmBrandMark(size: Dp = 104.dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.24f)).background(Color.Black),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.anme_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+''')
+print('NmBrandMark rewritten')
+
+# 3) login/setup screens: black background, wine instead of blue, white text.
+#    Shape/layout untouched (user: colours only).
+common = [
+    ('MuseTones.action', WINE),
+    ('MuseTones.surface', BLACK),
+    ('MuseTones.fill', FILL),
+    ('MuseTones.disc', FILL),
+    ('MuseTones.hairline', HAIR),
+    ('MaterialTheme.colorScheme.onSurfaceVariant', MUTED),
+    ('MaterialTheme.colorScheme.onSurface', WHITE),
+    ('MaterialTheme.colorScheme.error', 'Color(0xFFFF6B6B)'),
+    # text fields must stay readable on black
+    ('focusedLabelColor = ' + WINE + ',',
+     'focusedLabelColor = ' + WINE + ',\n'
+     '                    focusedTextColor = Color.White,\n'
+     '                    unfocusedTextColor = Color.White,\n'
+     '                    unfocusedBorderColor = Color(0xFF3A3A40),\n'
+     '                    unfocusedLabelColor = Color(0xFFB8B8BE),'),
+]
+# NOTE: indentation of inserted field colours varies; Kotlin does not care.
+
+first = base / 'io/github/nanomuse/ui/onboarding/FirstRunSetup.kt'
+s = patch(first, common)
+assert 'MuseTones.' not in s, 'FirstRunSetup still uses MuseTones'
+assert '0xFF0A66E4' not in s
+
+cloud = base / 'io/github/nanomuse/ui/cloud/CloudSignInScreen.kt'
+s = patch(cloud, common)
+assert 'MuseTones.' not in s, 'CloudSignIn still uses MuseTones'
+# back arrow + mode tab selected surface
+s = cloud.read_text()
+s = s.replace('Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))',
+              'Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back), tint = Color.White)')
+# ModeTab: selected pill was surface(white in light) -> dark fill; text white/muted already via replacements
+s = s.replace('.background(if (selected) Color.Black else Color.Transparent)',
+              '.background(if (selected) Color(0xFF2A2A30) else Color.Transparent)')
+cloud.write_text(s)
+print('CloudSignIn back-arrow/mode-tab fixed')
+
+# 4) model-selection screen (part of setup): force dark wine scheme around its Scaffold
+model = base / 'com/openminis/app/ui/onboarding/OnboardingModelSelectionScreen.kt'
+s = model.read_text()
+assert 'darkColorScheme' not in s
+s = s.replace('import androidx.compose.material3.MaterialTheme',
+              'import androidx.compose.material3.MaterialTheme\nimport androidx.compose.material3.darkColorScheme\nimport androidx.compose.ui.graphics.Color')
+old = '    Scaffold(\n        topBar = {'
+assert old in s, 'model Scaffold anchor missing'
+s = s.replace(old,
+    '    MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFC1122F), onPrimary = Color.White, '
+    'background = Color.Black, surface = Color.Black, onSurface = Color.White, '
+    'onSurfaceVariant = Color(0xFFB8B8BE), surfaceVariant = Color(0xFF1A1A1E))) {\n'
+    '    Scaffold(\n        containerColor = Color.Black,\n        topBar = {', 1)
+# close the MaterialTheme wrapper at end of the composable: file ends with the Scaffold lambda + }
+tail = s.rstrip()
+assert tail.endswith('}')
+s = tail[:-1].rstrip() + '\n    }\n}\n'
+model.write_text(s)
+print('OnboardingModelSelection wrapped in black/wine scheme')
+
+print('V42_PATCH_OK')
