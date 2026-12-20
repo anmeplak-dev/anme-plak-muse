@@ -70,36 +70,39 @@ jobs:
           MCIpCng9c3RlcCgiZm9ybS1maWxsZWQiLDIpCnRhcF90ZXh0KHgsIkFkZCBQcm92aWRlciIsZXhh
           Y3Q9VHJ1ZSkKeD1zdGVwKCJwcm92aWRlci1hZGRlZCIsOCkKdGFwX3RleHQoeCwiVXNlIGl0Iixl
           eGFjdD1UcnVlKQp4PXN0ZXAoInVzZS1pdCIsNikKdGFwX3h5KDUwMCw1MjApCng9c3RlcCgicHJv
-          dmlkZXItZGV0YWlsIiw1KQphZGIoInNoZWxsIiwiaW5wdXQiLCJzd2lwZSIsIjU0MCIsIjE4MDAi
-          LCI1NDAiLCI3MDAiLCI0MDAiKQp4PXN0ZXAoInByb3ZpZGVyLWRldGFpbC1zY3JvbGwiLDMpCmZv
-          ciBsYWJlbCBpbiBbIkFkZCBjdXN0b20gbW9kZWwiLCJDdXN0b20gbW9kZWwiLCJBZGQgbW9kZWwi
-          XToKICAgIGlmIHRhcF90ZXh0KHgsbGFiZWwpOiBicmVhawp4PXN0ZXAoImN1c3RvbS1tb2RlbC1m
-          b3JtIiw0KQpmb3IgbmVlZGxlIGluIFsiTW9kZWwgSUQiLCJJRCIsIk5hbWUiXToKICAgIGlmIHRh
-          cF90ZXh0KHgsbmVlZGxlKToKICAgICAgICB0aW1lLnNsZWVwKDEpOyB0eXBlX3RleHQoImRlZmF1
-          bHQiKTsgdGltZS5zbGVlcCgxKTsgYmFjaygpOyBicmVhawp4PXN0ZXAoImN1c3RvbS1tb2RlbC1m
-          aWxsZWQiLDIpCnRhcF90ZXh0KHgsIlNhdmUiLGV4YWN0PVRydWUpIG9yIHRhcF90ZXh0KHgsIkFk
-          ZCIsZXhhY3Q9VHJ1ZSkgb3IgdGFwX3RleHQoeCwiRG9uZSIsZXhhY3Q9VHJ1ZSkKeD1zdGVwKCJt
-          b2RlbC1hZGRlZCIsNSkKYWRiKCJzaGVsbCIsIm1vbmtleSIsIi1wIixQS0csIi1jIiwiYW5kcm9p
-          ZC5pbnRlbnQuY2F0ZWdvcnkuTEFVTkNIRVIiLCIxIikKeD1zdGVwKCJiYWNrLWhvbWUiLDYpCnRh
-          cF94eSgxMDAsMzEwKTsgeD1zdGVwKCJzaWRlLW1lbnUyIiwzKQp0YXBfeHkoOTAsMjI2NSk7IHg9
-          c3RlcCgic2V0dGluZ3MyIiw0KQp0YXBfdGV4dCh4LCJDaGFuZ2UiLGV4YWN0PVRydWUpCng9c3Rl
-          cCgibW9kZWxzIiw1KQp0YXBfdGV4dCh4LCJkZWZhdWx0IikKeD1zdGVwKCJtb2RlbC1waWNrZWQi
-          LDQpCmFkYigic2hlbGwiLCJtb25rZXkiLCItcCIsUEtHLCItYyIsImFuZHJvaWQuaW50ZW50LmNh
-          dGVnb3J5LkxBVU5DSEVSIiwiMSIpCng9c3RlcCgiaG9tZTIiLDYpCnRhcF94eSg1MDAsMjA3NSk7
-          IHRpbWUuc2xlZXAoMSkKdHlwZV90ZXh0KCJXaG8gYXJlIHlvdT8gUmVwbHkgaW4gQXJhYmljIikK
-          eD1zdGVwKCJ0eXBlZCIsMikKdGFwX3h5KDk3NSwxNDM1KQp4PXN0ZXAoInNlbnQiLDEwKQpmb3Ig
-          aSBpbiByYW5nZSg4KToKICAgIHg9c3RlcChmIndhaXQtcmVwbHkte2krMX0iLDEwKQogICAgaWYg
-          YW55KCJcdTA2MDAiPD1jPD0iXHUwNmZmIiBmb3IgYyBpbiAiICIuam9pbih0ZXh0cyh4KSkpOiBi
-          cmVhawpyZXBvcnRbInN0ZXBzIl09c3RlcHMKcmVwb3J0WyJjcmFzaGVzIl09YWRiKCJzaGVsbCIs
-          ImxvZ2NhdCIsIi1kIiwiLXQiLCIzMDAiLCIqOkUiKVstMjAwMDpdCmFkYigic2hlbGwiLCJwa2ls
-          bCIsIi1JTlQiLCJzY3JlZW5yZWNvcmQiKTsgdGltZS5zbGVlcCgzKQp0cnk6IHJlYy53YWl0KHRp
-          bWVvdXQ9MTUpCmV4Y2VwdCBFeGNlcHRpb246IHJlYy5raWxsKCkKYWRiKCJwdWxsIiwiL3NkY2Fy
-          ZC92MzEtbW9kZWwubXA0IixmIntPVVR9L3YzMS1tb2RlbC5tcDQiKQpyZXBvcnRbInZpZGVvX2J5
-          dGVzIl09b3MucGF0aC5nZXRzaXplKGYie09VVH0vdjMxLW1vZGVsLm1wNCIpIGlmIG9zLnBhdGgu
-          ZXhpc3RzKGYie09VVH0vdjMxLW1vZGVsLm1wNCIpIGVsc2UgMApqc29uLmR1bXAocmVwb3J0LG9w
-          ZW4oZiJ7T1VUfS9yZXBvcnQuanNvbiIsInciKSxlbnN1cmVfYXNjaWk9RmFsc2UsaW5kZW50PTEp
-          CnByaW50KCJET05FIixyZXBvcnRbImluc3RhbGxlZCJdLHJlcG9ydFsidmlkZW9fYnl0ZXMiXSxm
-          bHVzaD1UcnVlKQo=
+          dmlkZXItZGV0YWlsIiw1KQpmb3IgaSBpbiByYW5nZSg1KToKICAgIGFkYigic2hlbGwiLCJpbnB1
+          dCIsInN3aXBlIiwiNTQwIiwiMTgwMCIsIjU0MCIsIjcwMCIsIjQwMCIpCiAgICB4PXN0ZXAoZiJw
+          cm92aWRlci1kZXRhaWwtc2Nyb2xsLXtpKzF9IiwzKQogICAgaWYgYW55KCJjdXN0b20gbW9kZWwi
+          IGluIHQubG93ZXIoKSBmb3IgdCBpbiB0ZXh0cyh4KSk6IGJyZWFrCmZvciBsYWJlbCBpbiBbIkFk
+          ZCBjdXN0b20gbW9kZWwiLCJDdXN0b20gbW9kZWwiLCJBZGQgbW9kZWwiXToKICAgIGlmIHRhcF90
+          ZXh0KHgsbGFiZWwpOiBicmVhawp4PXN0ZXAoImN1c3RvbS1tb2RlbC1mb3JtIiw0KQpmb3IgbmVl
+          ZGxlIGluIFsiTW9kZWwgSUQiLCJJRCIsIk5hbWUiXToKICAgIGlmIHRhcF90ZXh0KHgsbmVlZGxl
+          KToKICAgICAgICB0aW1lLnNsZWVwKDEpOyB0eXBlX3RleHQoImRlZmF1bHQiKTsgdGltZS5zbGVl
+          cCgxKTsgYmFjaygpOyBicmVhawp4PXN0ZXAoImN1c3RvbS1tb2RlbC1maWxsZWQiLDIpCnRhcF90
+          ZXh0KHgsIlNhdmUiLGV4YWN0PVRydWUpIG9yIHRhcF90ZXh0KHgsIkFkZCIsZXhhY3Q9VHJ1ZSkg
+          b3IgdGFwX3RleHQoeCwiRG9uZSIsZXhhY3Q9VHJ1ZSkKeD1zdGVwKCJtb2RlbC1hZGRlZCIsNSkK
+          YmFjaygpOyB0aW1lLnNsZWVwKDEpOyBiYWNrKCk7IHRpbWUuc2xlZXAoMSk7IGJhY2soKTsgdGlt
+          ZS5zbGVlcCgxKQphZGIoInNoZWxsIiwibW9ua2V5IiwiLXAiLFBLRywiLWMiLCJhbmRyb2lkLmlu
+          dGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIsIjEiKQp4PXN0ZXAoImJhY2staG9tZSIsNikKdGFwX3h5
+          KDEwMCwzMTApOyB4PXN0ZXAoInNpZGUtbWVudTIiLDMpCnRhcF94eSg5MCwyMjY1KTsgeD1zdGVw
+          KCJzZXR0aW5nczIiLDQpCnRhcF90ZXh0KHgsIkNoYW5nZSIsZXhhY3Q9VHJ1ZSkKeD1zdGVwKCJt
+          b2RlbHMiLDUpCnRhcF90ZXh0KHgsImRlZmF1bHQiKQp4PXN0ZXAoIm1vZGVsLXBpY2tlZCIsNCkK
+          YWRiKCJzaGVsbCIsIm1vbmtleSIsIi1wIixQS0csIi1jIiwiYW5kcm9pZC5pbnRlbnQuY2F0ZWdv
+          cnkuTEFVTkNIRVIiLCIxIikKeD1zdGVwKCJob21lMiIsNikKdGFwX3h5KDUwMCwyMDc1KTsgdGlt
+          ZS5zbGVlcCgxKQp0eXBlX3RleHQoIldobyBhcmUgeW91PyBSZXBseSBpbiBBcmFiaWMiKQp4PXN0
+          ZXAoInR5cGVkIiwyKQp0YXBfeHkoOTc1LDE0MzUpCng9c3RlcCgic2VudCIsMTApCmZvciBpIGlu
+          IHJhbmdlKDgpOgogICAgeD1zdGVwKGYid2FpdC1yZXBseS17aSsxfSIsMTApCiAgICBpZiBhbnko
+          Ilx1MDYwMCI8PWM8PSJcdTA2ZmYiIGZvciBjIGluICIgIi5qb2luKHRleHRzKHgpKSk6IGJyZWFr
+          CnJlcG9ydFsic3RlcHMiXT1zdGVwcwpyZXBvcnRbImNyYXNoZXMiXT1hZGIoInNoZWxsIiwibG9n
+          Y2F0IiwiLWQiLCItdCIsIjMwMCIsIio6RSIpWy0yMDAwOl0KYWRiKCJzaGVsbCIsInBraWxsIiwi
+          LUlOVCIsInNjcmVlbnJlY29yZCIpOyB0aW1lLnNsZWVwKDMpCnRyeTogcmVjLndhaXQodGltZW91
+          dD0xNSkKZXhjZXB0IEV4Y2VwdGlvbjogcmVjLmtpbGwoKQphZGIoInB1bGwiLCIvc2RjYXJkL3Yz
+          MS1tb2RlbC5tcDQiLGYie09VVH0vdjMxLW1vZGVsLm1wNCIpCnJlcG9ydFsidmlkZW9fYnl0ZXMi
+          XT1vcy5wYXRoLmdldHNpemUoZiJ7T1VUfS92MzEtbW9kZWwubXA0IikgaWYgb3MucGF0aC5leGlz
+          dHMoZiJ7T1VUfS92MzEtbW9kZWwubXA0IikgZWxzZSAwCmpzb24uZHVtcChyZXBvcnQsb3Blbihm
+          IntPVVR9L3JlcG9ydC5qc29uIiwidyIpLGVuc3VyZV9hc2NpaT1GYWxzZSxpbmRlbnQ9MSkKcHJp
+          bnQoIkRPTkUiLHJlcG9ydFsiaW5zdGFsbGVkIl0scmVwb3J0WyJ2aWRlb19ieXRlcyJdLGZsdXNo
+          PVRydWUpCg==
           B64
           python3 -m py_compile /tmp/v31wf/test.py && echo SCRIPT_OK
       - name: Run emulator, add free provider, ask agent, record
