@@ -80,24 +80,24 @@ jobs:
           dGVwKCJwcm92aWRlcnMtYWdhaW4iLDMpCmJhY2soKTsgeD1zdGVwKCJzZXR0aW5ncy1hZ2FpbiIs
           MykKdGFwX3RleHQoeCwiQ2hhbmdlIixleGFjdD1UcnVlKQp4PXN0ZXAoIm1vZGVscyIsNCkKdGFw
           X3h5KDUwMCw2MjUpCng9c3RlcCgiY2hhdC1waWNrZXIiLDUpCnRhcF94eSg1MDAsNDgwKTsgdGlt
-          ZS5zbGVlcCgxKTsgdHlwZV90ZXh0KCJhdXRvOmZyZWUiKTsgdGltZS5zbGVlcCgyKTsgYmFjaygp
-          Cng9c3RlcCgicGlja2VyLXNlYXJjaC1kZWZhdWx0IiwzKQp0YXBfeHkoNTAwLDc0NSkKeD1zdGVw
-          KCJtb2RlbC1waWNrZWQiLDQpCmZvciBpIGluIHJhbmdlKDIpOgogICAgYmFjaygpOyB0aW1lLnNs
-          ZWVwKDEpCng9c3RlcCgiaG9tZTIiLDQpCnRhcF90ZXh0KHgsIk5vdCBub3ciLGV4YWN0PVRydWUp
-          CnRhcF94eSg1MDAsMjA3NSk7IHRpbWUuc2xlZXAoMSkKdHlwZV90ZXh0KCJXaG8gYXJlIHlvdT8g
-          UmVwbHkgaW4gQXJhYmljIikKeD1zdGVwKCJ0eXBlZCIsMikKdGFwX3h5KDk3NSwxNDM1KQp4PXN0
-          ZXAoInNlbnQiLDEwKQpmb3IgaSBpbiByYW5nZSg4KToKICAgIHg9c3RlcChmIndhaXQtcmVwbHkt
-          e2krMX0iLDEwKQogICAgaWYgYW55KCJcdTA2MDAiPD1jPD0iXHUwNmZmIiBmb3IgYyBpbiAiICIu
-          am9pbih0ZXh0cyh4KSkpOiBicmVhawpyZXBvcnRbInN0ZXBzIl09c3RlcHMKcmVwb3J0WyJjcmFz
-          aGVzIl09YWRiKCJzaGVsbCIsImxvZ2NhdCIsIi1kIiwiLXQiLCIzMDAiLCIqOkUiKVstMjAwMDpd
-          CmFkYigic2hlbGwiLCJwa2lsbCIsIi1JTlQiLCJzY3JlZW5yZWNvcmQiKTsgdGltZS5zbGVlcCgz
-          KQp0cnk6IHJlYy53YWl0KHRpbWVvdXQ9MTUpCmV4Y2VwdCBFeGNlcHRpb246IHJlYy5raWxsKCkK
-          YWRiKCJwdWxsIiwiL3NkY2FyZC92MzEtbW9kZWwubXA0IixmIntPVVR9L3YzMS1tb2RlbC5tcDQi
-          KQpyZXBvcnRbInZpZGVvX2J5dGVzIl09b3MucGF0aC5nZXRzaXplKGYie09VVH0vdjMxLW1vZGVs
-          Lm1wNCIpIGlmIG9zLnBhdGguZXhpc3RzKGYie09VVH0vdjMxLW1vZGVsLm1wNCIpIGVsc2UgMApq
-          c29uLmR1bXAocmVwb3J0LG9wZW4oZiJ7T1VUfS9yZXBvcnQuanNvbiIsInciKSxlbnN1cmVfYXNj
-          aWk9RmFsc2UsaW5kZW50PTEpCnByaW50KCJET05FIixyZXBvcnRbImluc3RhbGxlZCJdLHJlcG9y
-          dFsidmlkZW9fYnl0ZXMiXSxmbHVzaD1UcnVlKQo=
+          ZS5zbGVlcCgxKTsgdHlwZV90ZXh0KCI6ZnJlZSIpOyB0aW1lLnNsZWVwKDIpOyBiYWNrKCkKeD1z
+          dGVwKCJwaWNrZXItc2VhcmNoLWRlZmF1bHQiLDMpCnRhcF94eSg1MDAsNzQ1KQp4PXN0ZXAoIm1v
+          ZGVsLXBpY2tlZCIsNCkKZm9yIGkgaW4gcmFuZ2UoMik6CiAgICBiYWNrKCk7IHRpbWUuc2xlZXAo
+          MSkKeD1zdGVwKCJob21lMiIsNCkKdGFwX3RleHQoeCwiTm90IG5vdyIsZXhhY3Q9VHJ1ZSkKdGFw
+          X3h5KDUwMCwyMDc1KTsgdGltZS5zbGVlcCgxKQp0eXBlX3RleHQoIldobyBhcmUgeW91PyBSZXBs
+          eSBpbiBBcmFiaWMiKQp4PXN0ZXAoInR5cGVkIiwyKQp0YXBfeHkoOTc1LDE0MzUpCng9c3RlcCgi
+          c2VudCIsMTApCmZvciBpIGluIHJhbmdlKDgpOgogICAgeD1zdGVwKGYid2FpdC1yZXBseS17aSsx
+          fSIsMTApCiAgICBpZiBhbnkoIlx1MDYwMCI8PWM8PSJcdTA2ZmYiIGZvciBjIGluICIgIi5qb2lu
+          KHRleHRzKHgpKSk6IGJyZWFrCnJlcG9ydFsic3RlcHMiXT1zdGVwcwpyZXBvcnRbImNyYXNoZXMi
+          XT1hZGIoInNoZWxsIiwibG9nY2F0IiwiLWQiLCItdCIsIjMwMCIsIio6RSIpWy0yMDAwOl0KYWRi
+          KCJzaGVsbCIsInBraWxsIiwiLUlOVCIsInNjcmVlbnJlY29yZCIpOyB0aW1lLnNsZWVwKDMpCnRy
+          eTogcmVjLndhaXQodGltZW91dD0xNSkKZXhjZXB0IEV4Y2VwdGlvbjogcmVjLmtpbGwoKQphZGIo
+          InB1bGwiLCIvc2RjYXJkL3YzMS1tb2RlbC5tcDQiLGYie09VVH0vdjMxLW1vZGVsLm1wNCIpCnJl
+          cG9ydFsidmlkZW9fYnl0ZXMiXT1vcy5wYXRoLmdldHNpemUoZiJ7T1VUfS92MzEtbW9kZWwubXA0
+          IikgaWYgb3MucGF0aC5leGlzdHMoZiJ7T1VUfS92MzEtbW9kZWwubXA0IikgZWxzZSAwCmpzb24u
+          ZHVtcChyZXBvcnQsb3BlbihmIntPVVR9L3JlcG9ydC5qc29uIiwidyIpLGVuc3VyZV9hc2NpaT1G
+          YWxzZSxpbmRlbnQ9MSkKcHJpbnQoIkRPTkUiLHJlcG9ydFsiaW5zdGFsbGVkIl0scmVwb3J0WyJ2
+          aWRlb19ieXRlcyJdLGZsdXNoPVRydWUpCg==
           B64
           python3 -m py_compile /tmp/v31wf/test.py && echo SCRIPT_OK
       - name: Run emulator, add free provider, ask agent, record
