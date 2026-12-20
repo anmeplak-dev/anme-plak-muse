@@ -5,9 +5,8 @@ Adds a stateless MCP Streamable HTTP endpoint (POST /mcp, port 8766)
 served by a plain ServerSocket + org.json, no new dependencies. A Bearer
 token is always required: 32 random bytes as hex, generated once and kept
 in getExternalFilesDir(null)/mcp-token.txt and filesDir/mcp-token.txt so
-the owner can read it and hand it to an MCP client. Only safe read-only
-tools are exposed (ping, app_info, capabilities_list, device_status,
-echo_text): no files, chats, memory, keys, shell, deletion, or sending.
+the owner can read it and hand it to an MCP client. Safe read-only tools plus a message channel for connected models
+(channel_post/list/reply/replies): no files, memory, keys, shell, or deletion.
 Usage: patch-mcp.py <nanomuse-full-root>
 """
 import pathlib, sys
@@ -43,6 +42,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -57,9 +57,9 @@ import java.util.concurrent.ConcurrentHashMap
  * getExternalFilesDir(null)/mcp-token.txt and filesDir/mcp-token.txt so
  * the owner can read it and give it to an MCP client. It is never logged.
  *
- * Only safe read-only tools are exposed: ping, app_info,
- * capabilities_list, device_status, echo_text. No files, chats, memory,
- * keys, shell, deletion, or sending anything anywhere.
+ * Safe read-only tools plus a message channel for connected models:
+ * channel_post/list/reply/replies (text or image replies). No files,
+ * memory, keys, shell, or deletion.
  */
 class McpServer(private val context: Context) {
 
@@ -70,12 +70,15 @@ class McpServer(private val context: Context) {
         private const val SERVER_NAME = "anme-agent"
         private const val SERVER_VERSION = "0.44.0"
         private const val TOKEN_FILE = "mcp-token.txt"
-        private const val MAX_BODY_BYTES = 1024 * 1024 // 1 MB
+        private const val MAX_BODY_BYTES = 1536 * 1024
         private const val MAX_HEADER_BYTES = 16 * 1024
         private const val RATE_LIMIT_PER_MINUTE = 60
         private const val MAX_ECHO_CHARS = 10_000
+        private const val MAX_IMAGE_B64 = 700_000
+        private const val CHANNEL_FILE = "mcp-channel.json"
         private val TOOL_NAMES = listOf(
             "ping", "app_info", "capabilities_list", "device_status", "echo_text",
+            "channel_post", "channel_list", "channel_reply", "channel_replies",
         )
     }
 
@@ -111,6 +114,42 @@ class McpServer(private val context: Context) {
             }
             Thread({ handleClient(client) }, "mcp-client").apply { isDaemon = true }.start()
         }
+    }
+
+
+    // ------------------------------------------------------------ channel
+    private val channelLock = Any()
+    private fun loadChannel(): JSONObject = synchronized(channelLock) {
+        val f = File(context.filesDir, CHANNEL_FILE)
+        runCatching { JSONObject(f.readText()) }.getOrNull()
+            ?.takeIf { it.has("messages") } ?: JSONObject().put("messages", JSONArray())
+    }
+    private fun saveChannel(channel: JSONObject) = synchronized(channelLock) {
+        val f = File(context.filesDir, CHANNEL_FILE)
+        val tmp = File(context.filesDir, "$CHANNEL_FILE.tmp")
+        tmp.writeText(channel.toString())
+        tmp.renameTo(f)
+    }
+    private fun publicReply(r: JSONObject): JSONObject = JSONObject()
+        .put("id", r.optString("id")).put("sender", r.optString("sender"))
+        .put("text", r.optString("text")).put("createdAt", r.optString("createdAt"))
+        .put("hasImage", r.optString("imageBase64").isNotEmpty())
+        .put("imageMimeType", r.optString("imageMimeType").ifEmpty { JSONObject.NULL })
+    private fun publicMessage(m: JSONObject): JSONObject {
+        val replies = JSONArray()
+        val src = m.optJSONArray("replies") ?: JSONArray()
+        for (i in 0 until src.length()) replies.put(publicReply(src.getJSONObject(i)))
+        return JSONObject().put("id", m.optString("id")).put("sender", m.optString("sender"))
+            .put("text", m.optString("text")).put("createdAt", m.optString("createdAt"))
+            .put("replies", replies)
+    }
+    private fun findMessage(channel: JSONObject, id: String): JSONObject? {
+        val messages = channel.optJSONArray("messages") ?: return null
+        for (i in 0 until messages.length()) {
+            val m = messages.getJSONObject(i)
+            if (m.optString("id") == id) return m
+        }
+        return null
     }
 
     // ---------------------------------------------------------------- token
@@ -240,7 +279,7 @@ class McpServer(private val context: Context) {
                 return
             }
             if (contentLength > MAX_BODY_BYTES) {
-                respond(output, 413, errorBody(null, -32600, "Request too large (max 1 MB)"))
+                respond(output, 413, errorBody(null, -32600, "Request too large"))
                 return
             }
             val body = readExactly(input, contentLength.toInt())
@@ -398,6 +437,22 @@ class McpServer(private val context: Context) {
                 JSONArray().put("text"),
             ),
         )
+        .put(toolDef("channel_post", "Post a message to the connected-models channel; connected models see it with channel_list and reply with channel_reply.",
+            JSONObject().put("sender", JSONObject().put("type", "string"))
+                .put("text", JSONObject().put("type", "string").put("maxLength", MAX_ECHO_CHARS)),
+            JSONArray().put("text")))
+        .put(toolDef("channel_list", "List channel messages and replies for connected models.",
+            JSONObject().put("limit", JSONObject().put("type", "integer")), JSONArray()))
+        .put(toolDef("channel_reply", "Reply to a channel message with text and/or a base64 image.",
+            JSONObject().put("messageId", JSONObject().put("type", "string"))
+                .put("sender", JSONObject().put("type", "string"))
+                .put("text", JSONObject().put("type", "string").put("maxLength", MAX_ECHO_CHARS))
+                .put("imageBase64", JSONObject().put("type", "string").put("maxLength", MAX_IMAGE_B64))
+                .put("imageMimeType", JSONObject().put("type", "string")),
+            JSONArray().put("messageId")))
+        .put(toolDef("channel_replies", "Read replies to a channel message; images return as MCP image content.",
+            JSONObject().put("messageId", JSONObject().put("type", "string")),
+            JSONArray().put("messageId")))
 
     private fun toolResult(structured: JSONObject, text: String): JSONObject = JSONObject()
         .put(
@@ -422,6 +477,70 @@ class McpServer(private val context: Context) {
                     throw RpcException(-32602, "text is too long (max $MAX_ECHO_CHARS characters)")
                 }
                 return toolResult(JSONObject().put("text", text), text)
+            }
+            "channel_post" -> {
+                val text = args.opt("text") as? String
+                    ?: throw RpcException(-32602, "channel_post requires a string 'text' argument")
+                if (text.isEmpty() || text.length > MAX_ECHO_CHARS) throw RpcException(-32602, "text is empty or too long")
+                val channel = loadChannel()
+                val msg = JSONObject().put("id", UUID.randomUUID().toString())
+                    .put("sender", args.optString("sender", "model").take(80))
+                    .put("text", text).put("createdAt", System.currentTimeMillis())
+                    .put("replies", JSONArray())
+                val messages = channel.optJSONArray("messages") ?: JSONArray()
+                messages.put(msg)
+                while (messages.length() > 200) messages.remove(0)
+                channel.put("messages", messages)
+                saveChannel(channel)
+                val pub = publicMessage(msg)
+                return toolResult(pub, pub.toString())
+            }
+            "channel_list" -> {
+                val limit = args.optInt("limit", 20).coerceIn(1, 50)
+                val src = loadChannel().optJSONArray("messages") ?: JSONArray()
+                val out = JSONArray()
+                for (i in maxOf(0, src.length() - limit) until src.length()) out.put(publicMessage(src.getJSONObject(i)))
+                val structured = JSONObject().put("messages", out)
+                return toolResult(structured, structured.toString())
+            }
+            "channel_reply" -> {
+                val channel = loadChannel()
+                val msg = findMessage(channel, args.optString("messageId"))
+                    ?: throw RpcException(-32602, "message not found")
+                val text = args.optString("text", "")
+                val image = args.optString("imageBase64", "")
+                if ((text.isEmpty() && image.isEmpty()) || text.length > MAX_ECHO_CHARS || image.length > MAX_IMAGE_B64) {
+                    throw RpcException(-32602, "reply needs text or image within limits")
+                }
+                if (image.isNotEmpty() && !image.matches(Regex("[A-Za-z0-9+/=]+"))) throw RpcException(-32602, "image is not valid base64")
+                val reply = JSONObject().put("id", UUID.randomUUID().toString())
+                    .put("sender", args.optString("sender", "model").take(80))
+                    .put("text", text).put("imageBase64", image)
+                    .put("imageMimeType", args.optString("imageMimeType", "image/png").take(60))
+                    .put("createdAt", System.currentTimeMillis())
+                val replies = msg.optJSONArray("replies") ?: JSONArray()
+                replies.put(reply)
+                msg.put("replies", replies)
+                saveChannel(channel)
+                val pub = publicReply(reply)
+                return toolResult(pub, pub.toString())
+            }
+            "channel_replies" -> {
+                val msg = findMessage(loadChannel(), args.optString("messageId"))
+                    ?: throw RpcException(-32602, "message not found")
+                val src = msg.optJSONArray("replies") ?: JSONArray()
+                val out = JSONArray()
+                val content = JSONArray()
+                for (i in 0 until src.length()) out.put(publicReply(src.getJSONObject(i)))
+                val structured = JSONObject().put("messageId", msg.optString("id")).put("replies", out)
+                content.put(JSONObject().put("type", "text").put("text", structured.toString()))
+                for (i in 0 until src.length()) {
+                    val r = src.getJSONObject(i)
+                    val image = r.optString("imageBase64")
+                    if (image.isNotEmpty()) content.put(JSONObject().put("type", "image")
+                        .put("data", image).put("mimeType", r.optString("imageMimeType", "image/png")))
+                }
+                return JSONObject().put("content", content).put("structuredContent", structured).put("isError", false)
             }
             else -> throw RpcException(-32602, "Unknown tool: $name")
         }
@@ -491,7 +610,7 @@ print('McpServer.kt written:', mcp_file.relative_to(root))
 
 # 2) launch hook in MinisApp.kt, next to the DebugServer block, always on
 hook = '''        // MCP server (ANME): stateless Streamable HTTP on port 8766,
-        // Bearer token always required, safe read-only tools only.
+        // Bearer token always required, safe tools plus connected-models channel.
         // Always on (not debug-only); a failure here must never stop the app.
         try {
             com.openminis.app.mcp.McpServer(this).start()

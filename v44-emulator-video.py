@@ -115,11 +115,33 @@ def mcp_check():
     save("mcp-tools-call-ping.txt", code, body)
     ping_ok = code == 200 and '"error"' not in body
     print("MCP_PING_CALL_OK:", ping_ok, flush=True)
+    # channel gate: Muse posts, a connected model lists and replies text+image, Muse reads replies
+    def call_tool(name, arguments, rid):
+        return curl(endpoint, {"jsonrpc": "2.0", "id": rid, "method": "tools/call",
+                               "params": {"name": name, "arguments": arguments}}, session=session)
+    code, body, session = call_tool("channel_post", {"sender": "Muse", "text": "channel test: reply with text and image"}, 4)
+    save("mcp-channel-post.txt", code, body)
+    m = re.search(r'"id"\s*:\s*"([0-9a-f-]{36})"', body)
+    message_id = m.group(1) if m else ""
+    print("MCP_CHANNEL_POST:", code, bool(message_id), flush=True)
+    code, body, session = call_tool("channel_list", {"limit": 5}, 5)
+    save("mcp-channel-list.txt", code, body)
+    channel_seen = code == 200 and message_id in body and "channel test" in body
+    print("MCP_CHANNEL_SEEN:", channel_seen, flush=True)
+    code, body, session = call_tool("channel_reply", {"messageId": message_id, "sender": "model-test", "text": "text reply ok"}, 6)
+    save("mcp-channel-reply-text.txt", code, body)
+    tiny_png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="
+    code, body, session = call_tool("channel_reply", {"messageId": message_id, "sender": "model-test", "imageBase64": tiny_png, "imageMimeType": "image/png"}, 7)
+    save("mcp-channel-reply-image.txt", code, body)
+    code, body, session = call_tool("channel_replies", {"messageId": message_id}, 8)
+    save("mcp-channel-replies.txt", code, body)
+    channel_ok = channel_seen and code == 200 and "text reply ok" in body and "image" in body
+    print("MCP_CHANNEL_OK:", channel_ok, flush=True)
     nokey_code, body, _ = curl(endpoint, init_payload, use_key=False)
     save("mcp-no-key.txt", nokey_code, body)
     print("MCP_NO_KEY_401:", nokey_code == 401, flush=True)
     adb("forward", "--remove", "tcp:8766")
-    return ping_ok and nokey_code == 401
+    return ping_ok and channel_ok and nokey_code == 401
 
 adb("install", "-r", "agent-computer-44-debug.apk", timeout=300)
 # Arabic app locale (API 33+ per-app language), then launch
