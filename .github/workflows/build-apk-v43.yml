@@ -122,12 +122,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           emulator-boot-timeout: 600
-          script: |
-            python3 v43-emulator-video.py; VIDEO=$?
-            maestro test --format junit --output v43-video/maestro-report.xml --test-output-dir v43-video/maestro .maestro/arabic-login.yaml; MAESTRO=$?
-            ls -lR v43-video/
-            echo "video=$VIDEO maestro=$MAESTRO"
-            test $VIDEO -eq 0 -a $MAESTRO -eq 0
+          script: python3 v43-emulator-video.py && maestro test --format junit --output v43-video/maestro-report.xml --test-output-dir v43-video/maestro .maestro/arabic-login.yaml && ls -lR v43-video/
       - name: Upload video and screenshots
         if: always()
         uses: actions/upload-artifact@v4
