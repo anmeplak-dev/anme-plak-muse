@@ -37,6 +37,11 @@ tags:
     end: "50%, 75%"
     duration: 600
 - takeScreenshot: maestro-02a2-sign-in-after-swipe-down-ar
+# fling momentum can leave it short of the top; swipe down again to settle
+- swipe:
+    start: "50%, 38%"
+    end: "50%, 85%"
+    duration: 600
 - assertVisible: "المتابعة بحساب Google"
 - tapOn: "المتابعة بحساب Google"
 - takeScreenshot: maestro-02b-google-picker
