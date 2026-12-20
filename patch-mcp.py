@@ -69,7 +69,7 @@ class McpServer(private val context: Context) {
         private const val PORT = 8766
         private const val PROTOCOL_VERSION = "2025-06-18"
         private const val SERVER_NAME = "anme-agent"
-        private const val SERVER_VERSION = "0.44.0"
+        private const val SERVER_VERSION = "0.45.0"
         private const val TOKEN_FILE = "mcp-token.txt"
         private const val MAX_BODY_BYTES = 1536 * 1024
         private const val MAX_HEADER_BYTES = 16 * 1024
@@ -102,6 +102,159 @@ class McpServer(private val context: Context) {
         }
         fun channelData(context: Context): JSONObject =
             McpServer(context.applicationContext).loadChannel()
+
+        // ---- Pairing approval (ANME): a model asks to connect, ANME
+        // approves in this settings section, no token travels in chat.
+        private val pairLock = Any()
+        private fun sha256Hex(v: String): String =
+            MessageDigest.getInstance("SHA-256").digest(v.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+        private fun randomHex(bytes: Int): String {
+            val b = ByteArray(bytes); SecureRandom().nextBytes(b)
+            return b.joinToString("") { "%02x".format(it) }
+        }
+        private fun pairFile(context: Context) = File(context.filesDir, "mcp-pairing.json")
+        private fun pairedFile(context: Context) = File(context.filesDir, "mcp-paired.json")
+        private fun loadJson(f: File, key: String): JSONObject =
+            runCatching { JSONObject(f.readText()) }.getOrNull()?.takeIf { it.has(key) }
+                ?: JSONObject().put(key, JSONArray())
+        private fun saveJson(f: File, o: JSONObject) {
+            val tmp = File(f.parentFile, f.name + ".tmp"); tmp.writeText(o.toString()); tmp.renameTo(f)
+        }
+        fun pendingPairings(context: Context): JSONArray = synchronized(pairLock) {
+            val src = loadJson(pairFile(context), "requests").optJSONArray("requests") ?: JSONArray()
+            val out = JSONArray()
+            for (i in 0 until src.length()) {
+                val r = src.getJSONObject(i)
+                if (r.optString("status") == "pending") out.put(JSONObject()
+                    .put("id", r.optString("id")).put("name", r.optString("name"))
+                    .put("ip", r.optString("ip")).put("createdAt", r.optLong("createdAt")))
+            }
+            out
+        }
+        fun pairedModels(context: Context): JSONArray = synchronized(pairLock) {
+            val src = loadJson(pairedFile(context), "models").optJSONArray("models") ?: JSONArray()
+            val out = JSONArray()
+            for (i in 0 until src.length()) {
+                val m = src.getJSONObject(i)
+                out.put(JSONObject().put("name", m.optString("name"))
+                    .put("createdAt", m.optLong("createdAt")))
+            }
+            out
+        }
+        fun approvePairing(context: Context, id: String) = synchronized(pairLock) {
+            val data = loadJson(pairFile(context), "requests")
+            val reqs = data.optJSONArray("requests") ?: JSONArray()
+            for (i in 0 until reqs.length()) {
+                val r = reqs.getJSONObject(i)
+                if (r.optString("id") == id && r.optString("status") == "pending") {
+                    val token = randomHex(32)
+                    r.put("status", "approved").put("token", token)
+                    val paired = loadJson(pairedFile(context), "models")
+                    val models = paired.optJSONArray("models") ?: JSONArray()
+                    models.put(JSONObject().put("name", r.optString("name"))
+                        .put("tokenHash", sha256Hex(token))
+                        .put("createdAt", System.currentTimeMillis()))
+                    paired.put("models", models); saveJson(pairedFile(context), paired)
+                }
+            }
+            data.put("requests", reqs); saveJson(pairFile(context), data)
+        }
+        fun rejectPairing(context: Context, id: String) = synchronized(pairLock) {
+            val data = loadJson(pairFile(context), "requests")
+            val reqs = data.optJSONArray("requests") ?: JSONArray()
+            for (i in 0 until reqs.length()) {
+                val r = reqs.getJSONObject(i)
+                if (r.optString("id") == id) r.put("status", "rejected").remove("token")
+            }
+            data.put("requests", reqs); saveJson(pairFile(context), data)
+        }
+        fun revokePaired(context: Context, name: String) = synchronized(pairLock) {
+            val paired = loadJson(pairedFile(context), "models")
+            val src = paired.optJSONArray("models") ?: JSONArray()
+            val out = JSONArray()
+            for (i in 0 until src.length()) {
+                val m = src.getJSONObject(i)
+                if (m.optString("name") != name) out.put(m)
+            }
+            paired.put("models", out); saveJson(pairedFile(context), paired)
+        }
+        /** Returns "full", "channel", or null. */
+        fun authScope(context: Context, mainToken: String, authorization: String?): String? {
+            if (authorization == null) return null
+            val parts = authorization.trim().split(Regex("\\s+"), limit = 2)
+            if (parts.size != 2 || !parts[0].equals("Bearer", ignoreCase = true)) return null
+            val given = parts[1].trim()
+            if (MessageDigest.isEqual(given.toByteArray(Charsets.UTF_8), mainToken.toByteArray(Charsets.UTF_8))) return "full"
+            val hash = sha256Hex(given)
+            return synchronized(pairLock) {
+                val models = loadJson(pairedFile(context), "models").optJSONArray("models") ?: JSONArray()
+                var found = false
+                for (i in 0 until models.length()) {
+                    if (MessageDigest.isEqual(hash.toByteArray(Charsets.UTF_8),
+                            models.getJSONObject(i).optString("tokenHash").toByteArray(Charsets.UTF_8))) found = true
+                }
+                if (found) "channel" else null
+            }
+        }
+        /** Unauthenticated pairing endpoints; approval happens in the app. */
+        fun handlePair(context: Context, path: String, bodyText: String, ip: String): Pair<Int, String> {
+            val body = runCatching { JSONObject(bodyText) }.getOrNull()
+                ?: return 400 to JSONObject().put("error", "bad json").toString()
+            return synchronized(pairLock) {
+                val data = loadJson(pairFile(context), "requests")
+                val reqs = data.optJSONArray("requests") ?: JSONArray()
+                // drop stale pending requests older than 10 minutes
+                val now = System.currentTimeMillis()
+                val kept = JSONArray()
+                for (i in 0 until reqs.length()) {
+                    val r = reqs.getJSONObject(i)
+                    val stale = r.optString("status") == "pending" && now - r.optLong("createdAt") > 600_000
+                    if (!stale) kept.put(r)
+                }
+                when (path) {
+                    "/pair/request" -> {
+                        val name = body.optString("name", "model").take(80).ifEmpty { "model" }
+                        val id = UUID.randomUUID().toString()
+                        val pollSecret = randomHex(32)
+                        kept.put(JSONObject().put("id", id).put("name", name).put("ip", ip)
+                            .put("createdAt", now).put("status", "pending")
+                            .put("pollHash", sha256Hex(pollSecret)))
+                        while (kept.length() > 20) kept.remove(0)
+                        data.put("requests", kept); saveJson(pairFile(context), data)
+                        200 to JSONObject().put("requestId", id).put("pollSecret", pollSecret)
+                            .put("status", "pending")
+                            .put("note", "Ask the owner to approve in app Settings > MCP and channel").toString()
+                    }
+                    "/pair/status" -> {
+                        val id = body.optString("requestId")
+                        val secret = body.optString("pollSecret")
+                        var result = 404 to JSONObject().put("status", "not-found").toString()
+                        for (i in 0 until kept.length()) {
+                            val r = kept.getJSONObject(i)
+                            if (r.optString("id") == id &&
+                                MessageDigest.isEqual(sha256Hex(secret).toByteArray(Charsets.UTF_8),
+                                    r.optString("pollHash").toByteArray(Charsets.UTF_8))) {
+                                result = when (r.optString("status")) {
+                                    "approved" -> {
+                                        val token = r.optString("token")
+                                        r.put("status", "delivered").remove("token")
+                                        200 to JSONObject().put("status", "approved")
+                                            .put("token", token).put("scope", "channel").toString()
+                                    }
+                                    "delivered" -> 200 to JSONObject().put("status", "delivered").toString()
+                                    "rejected" -> 200 to JSONObject().put("status", "rejected").toString()
+                                    else -> 200 to JSONObject().put("status", "pending").toString()
+                                }
+                            }
+                        }
+                        data.put("requests", kept); saveJson(pairFile(context), data)
+                        result
+                    }
+                    else -> 404 to JSONObject().put("error", "not found").toString()
+                }
+            }
+        }
         private val TOOL_NAMES = listOf(
             "ping", "app_info", "capabilities_list", "device_status", "echo_text",
             "channel_post", "channel_list", "channel_reply", "channel_replies",
@@ -286,7 +439,28 @@ class McpServer(private val context: Context) {
                 respond(output, 429, errorBody(null, -32000, "Rate limit exceeded"))
                 return
             }
-            if (!isAuthorized(headers["authorization"])) {
+            if (path == "/pair/request" || path == "/pair/status") {
+                if (method != "POST") {
+                    respond(output, 405, errorBody(null, -32601, "Method not allowed"))
+                    return
+                }
+                val pairLength = headers["content-length"]?.toLongOrNull()
+                if (pairLength == null || pairLength < 0 || pairLength > 16_384) {
+                    respond(output, 411, errorBody(null, -32600, "Content-Length required"))
+                    return
+                }
+                val pairBody = readExactly(input, pairLength.toInt())
+                if (pairBody == null) {
+                    respond(output, 400, errorBody(null, -32700, "Parse error"))
+                    return
+                }
+                val (pairStatus, pairResponse) =
+                    handlePair(context, path, String(pairBody, Charsets.UTF_8), ip)
+                respond(output, pairStatus, pairResponse)
+                return
+            }
+            val scope = authScope(context, token, headers["authorization"])
+            if (scope == null) {
                 respond(
                     output, 401, errorBody(null, -32001, "Unauthorized"),
                     extraHeaders = mapOf("WWW-Authenticate" to "Bearer"),
@@ -324,7 +498,7 @@ class McpServer(private val context: Context) {
                 return
             }
 
-            val (status, responseBody) = handleJsonRpc(String(body, Charsets.UTF_8))
+            val (status, responseBody) = handleJsonRpc(String(body, Charsets.UTF_8), scope)
             respond(output, status, responseBody)
         } catch (e: Exception) {
             Log.w(TAG, "client handling failed: ${e.message}")
@@ -398,7 +572,7 @@ class McpServer(private val context: Context) {
             .toString()
 
     /** Returns HTTP status to response body (null body for 202). */
-    private fun handleJsonRpc(text: String): Pair<Int, String?> {
+    private fun handleJsonRpc(text: String, scope: String): Pair<Int, String?> {
         val request = try {
             JSONObject(text)
         } catch (e: Exception) {
@@ -420,7 +594,7 @@ class McpServer(private val context: Context) {
                 "initialize" -> initializeResult()
                 "ping" -> JSONObject()
                 "tools/list" -> JSONObject().put("tools", toolsList())
-                "tools/call" -> callTool(params)
+                "tools/call" -> callTool(params, scope)
                 else -> throw RpcException(-32601, "Method not found: $method")
             }
             200 to resultBody(id, result)
@@ -498,8 +672,11 @@ class McpServer(private val context: Context) {
         .put("structuredContent", structured)
         .put("isError", false)
 
-    private fun callTool(params: JSONObject): JSONObject {
+    private fun callTool(params: JSONObject, scope: String): JSONObject {
         val name = params.optString("name", "")
+        if (scope == "channel" && name !in listOf("ping", "channel_post", "channel_list", "channel_reply", "channel_replies")) {
+            throw RpcException(-32001, "Paired models may only use the channel tools")
+        }
         val args = params.optJSONObject("arguments") ?: JSONObject()
         val structured = when (name) {
             "ping" -> JSONObject().put("pong", true)
@@ -717,6 +894,12 @@ STRINGS = {
     'nm_mcp_url_label': ('MCP URL on this phone', 'رابط MCP على هاد التلفون'),
     'nm_mcp_token_label': ('Token (Bearer)', 'التوكن (Bearer)'),
     'nm_mcp_copied': ('Copied', 'اننسخ'),
+    'nm_mcp_pair_requests': ('Connection requests', 'طلبات الربط'),
+    'nm_mcp_pair_approve': ('Approve connection', 'وافق على الربط'),
+    'nm_mcp_pair_reject': ('Reject', 'ارفض'),
+    'nm_mcp_pair_none': ('No pending connection requests', 'ما في طلبات ربط معلقة'),
+    'nm_mcp_pair_wants': ('wants to connect to the channel', 'بدو يتصل بالقناة'),
+    'nm_mcp_revoke': ('Disconnect', 'افصل'),
 }
 for rel, idx in [('res/values/nm_strings.xml', 0), ('res/values-ar/nm_strings.xml', 1)]:
     f = main / rel
@@ -851,6 +1034,41 @@ fun McpChannelScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.nm_mcp_no_models), style = MaterialTheme.typography.bodyMedium)
             } else {
                 models.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            }
+            Spacer(Modifier.height(20.dp))
+            // ANME: approve a model connection here, no token in chat.
+            Text(stringResource(R.string.nm_mcp_pair_requests), style = MaterialTheme.typography.titleMedium)
+            val pending = remember(refresh) { McpServer.pendingPairings(context) }
+            if (pending.length() == 0) {
+                Text(stringResource(R.string.nm_mcp_pair_none), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                for (i in 0 until pending.length()) {
+                    val req = pending.getJSONObject(i)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "${req.optString("name")} ${stringResource(R.string.nm_mcp_pair_wants)} (${req.optString("ip")})",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Row {
+                        Button(onClick = { McpServer.approvePairing(context, req.optString("id")); refresh++ }) {
+                            Text(stringResource(R.string.nm_mcp_pair_approve))
+                        }
+                        Spacer(Modifier.padding(horizontal = 6.dp))
+                        OutlinedButton(onClick = { McpServer.rejectPairing(context, req.optString("id")); refresh++ }) {
+                            Text(stringResource(R.string.nm_mcp_pair_reject))
+                        }
+                    }
+                }
+            }
+            val paired = remember(refresh) { McpServer.pairedModels(context) }
+            for (i in 0 until paired.length()) {
+                val modelName = paired.getJSONObject(i).optString("name")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("• $modelName", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { McpServer.revokePaired(context, modelName); refresh++ }) {
+                        Text(stringResource(R.string.nm_mcp_revoke))
+                    }
+                }
             }
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

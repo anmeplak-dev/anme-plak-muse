@@ -1,0 +1,95 @@
+name: Build APK v45 full Arabic + MCP
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout nanoMuse full code (pinned, v30 base)
+        uses: actions/checkout@v4
+        with:
+          repository: nano-muse/nanoMuse
+          ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
+          path: nanomuse-full
+          submodules: recursive
+      - name: Patch identity, version 45 and fixed signing
+        run: |
+          base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('nanomuse-full/android/src/android/app/build.gradle.kts')
+          s=p.read_text()
+          s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
+          s=s.replace('versionCode = 58','versionCode = 45')
+          s=s.replace('versionName = "1.0.11"','versionName = "0.45.0"')
+          s=s.replace('signingConfigs {','''signingConfigs {
+              getByName("debug") {
+                  storeFile = file("debug.keystore")
+                  storePassword = "android"
+                  keyAlias = "androiddebugkey"
+                  keyPassword = "android"
+              }''',1)
+          for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 45','versionName = "0.45.0"','storeFile = file("debug.keystore")'):
+              assert needle in s, f'patch failed, missing: {needle}'
+          p.write_text(s)
+          print('identity v45 OK')
+          PY
+      - name: Apply black/wine logo design to login screens
+        run: python3 patch-v42.py nanomuse-full v42-assets/anme_logo.png
+      - name: Apply full Arabic translation
+        run: python3 patch-arabic.py nanomuse-full arabic/values-ar
+      - name: Apply Google one-tap sign-in channel
+        run: python3 patch-google.py nanomuse-full
+      - name: Lighten login movement + exact black/wine splash logo
+        run: python3 patch-scroll.py nanomuse-full
+      - name: Apply MCP server (port 8766, token file)
+        run: python3 patch-mcp.py nanomuse-full
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: nanomuse-full/android/deps/rclone-mobile/go.sum }
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build nanoMuse natives
+        working-directory: nanomuse-full
+        env: { GOTOOLCHAIN: auto }
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+      - name: Build APK v45
+        working-directory: nanomuse-full/android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleRelease --console=plain --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/agent-computer-45-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/agent-computer-45-debug.apk"
+      - name: Arabic lint check (MissingTranslation etc, values-ar gate)
+        working-directory: nanomuse-full/android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:lintDebug --console=plain --no-daemon || true
+          ls -l app/build/reports/ || true
+      - name: Fail if lint found values-ar translation issues
+        run: python3 check-arabic-lint.py
+      - name: Check Arabic and pseudolocales are in the APK
+        run: |
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT2 dump configurations agent-computer-45-debug.apk | tee /tmp/configs.txt | grep -E '^(ar|en-rXA|ar-rXB)' || true
+          grep -qx 'ar' /tmp/configs.txt
+          grep -qE 'en-rXA|ar-rXB' /tmp/configs.txt && echo PSEUDOLOCALES_OK || echo 'pseudolocales are debug-only, release build: ar check above is the gate'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v45-lint-report
+          path: nanomuse-full/android/src/android/app/build/reports/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-computer-45-debug-apk
+          path: agent-computer-45-debug.apk
