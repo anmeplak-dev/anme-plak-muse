@@ -1,0 +1,120 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout nanoMuse full code (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: nano-muse/nanoMuse
+          # Full SHA required: git fetch by short SHA fails ("couldn't find remote ref")
+          ref: 85b5b789224bc308ec37446fdecffdcc2afab07e
+          path: nanomuse-full
+          submodules: recursive
+      - name: Patch identity, version and fixed signing
+        run: |
+          base64 -d debug-keystore.b64.txt > nanomuse-full/android/src/android/app/debug.keystore
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('nanomuse-full/android/src/android/app/build.gradle.kts')
+          s=p.read_text()
+          s=s.replace('applicationId = "io.github.nanomuse.app"','applicationId = "dev.anmeplak.agent"')
+          s=s.replace('versionCode = 58','versionCode = 40')
+          s=s.replace('versionName = "1.0.11"','versionName = "0.40.0"')
+          s=s.replace('signingConfigs {','''signingConfigs {
+              getByName("debug") {
+                  storeFile = file("debug.keystore")
+                  storePassword = "android"
+                  keyAlias = "androiddebugkey"
+                  keyPassword = "android"
+              }''',1)
+          for needle in ('applicationId = "dev.anmeplak.agent"','versionCode = 40','versionName = "0.40.0"','storeFile = file("debug.keystore")'):
+              assert needle in s, f'patch failed, missing: {needle}'
+          p.write_text(s)
+          # v31 protections: no mandatory login (local-first), high-risk
+          # permissions removed; remaining sensitive permissions are
+          # runtime-optional, requested only when needed. API keys stay in
+          # encrypted local storage and never reach tools; download/install/
+          # delete/share require one-time user approval (security spec).
+          m=pathlib.Path('nanomuse-full/android/src/android/app/src/main/AndroidManifest.xml')
+          t=m.read_text()
+          import re
+          for perm in ('REQUEST_INSTALL_PACKAGES','MANAGE_EXTERNAL_STORAGE','SYSTEM_ALERT_WINDOW'):
+              # Cover every declaration form: uses-permission and
+              # uses-permission-sdk-23, self-closing or paired tags,
+              # multiline attributes, any attribute order/quoting, and
+              # extra attrs such as tools:ignore / tools:node="remove".
+              # Two passes (self-closing first, then paired) so a
+              # self-closing tag can never be misread as an opening tag
+              # and swallow everything up to a later closing tag.
+              head=(r'\s*<uses-permission(?:-sdk-\d+)?\b[^>]*'
+                    r'android\.permission\.'+perm+r'\b[^>]*')
+              t=re.sub(head+r'/>','',t)
+              t=re.sub(head+r'>.*?</uses-permission(?:-sdk-\d+)?\s*>','',t,flags=re.S)
+              # Assert no declaration element remains. (The bare name may
+              # legitimately survive inside XML comments, e.g.
+              # MANAGE_EXTERNAL_STORAGE is discussed in a comment, so a
+              # plain substring assert would false-fail.)
+              assert not re.search(r'<uses-permission(?:-sdk-\d+)?\b[^>]*'
+                                   r'android\.permission\.'+perm+r'\b',t), \
+                  f'high-risk permission still present: {perm}'
+          m.write_text(t)
+          # v31: direct entry, no login/setup wall at first open.
+          # Regex, not a literal string: the literal body indentation in
+          # this heredoc (14 spaces) never matched the file's 8 spaces, so
+          # the old assert always failed. Match any indentation, line
+          # breaks, parameter layout, and expression or block body; keep
+          # the original signature and indentation, force the result false.
+          f=pathlib.Path('nanomuse-full/android/src/android/app/src/main/java/io/github/nanomuse/ui/onboarding/FirstRunSetup.kt')
+          u=f.read_text()
+          pat=re.compile(
+              r'(?ms)^(?P<indent>[ \t]*)'
+              r'(?P<sig>fun\s+needed\s*\(.*?\)\s*:\s*Boolean)'
+              r'\s*(?:=|\{).*?'
+              r'(?=\r?\n[ \t]*\r?\n[ \t]*(?:enum|fun|private|@|})|\Z)')
+          u2,n=pat.subn(
+              lambda m: (m.group('indent')
+                         + '// v31: no login/setup wall, opens straight into HOME.\n'
+                         + m.group('indent') + m.group('sig') + ' = false'),
+              u,count=1)
+          assert n==1, 'PATCH FAILED: FirstRunSetup.needed not found'
+          f.write_text(u2)
+          assert re.search(r'fun\s+needed\s*\(.*?\)\s*:\s*Boolean\s*=\s*false\b',
+                           f.read_text(),flags=re.S), \
+              'PATCH FAILED: FirstRunSetup.needed=false not applied'
+          PY
+      - name: Seed free model, no sign-in (v40)
+        run: |
+          echo aW1wb3J0IHBhdGhsaWIsIHN5cwpyb290ID0gcGF0aGxpYi5QYXRoKHN5cy5hcmd2WzFdKQpwID0gcm9vdCAvICdhbmRyb2lkL3NyYy9hbmRyb2lkL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9vcGVubWluaXMvYXBwL2RhdGEvcmVwb3NpdG9yeS9Qcm92aWRlclJlcG9zaXRvcnkua3QnCnMgPSBwLnJlYWRfdGV4dCgpCmhvb2sgPSAiIiIgICAgICAgICAgICB0cnkgewogICAgICAgICAgICAgICAgZW5zdXJlVm9pY2VUZW1wbGF0ZU1vZGVscygpCiAgICAgICAgICAgIH0gY2F0Y2ggKGU6IEV4Y2VwdGlvbikgewogICAgICAgICAgICAgICAgYW5kcm9pZC51dGlsLkxvZy53KCJQcm92aWRlclJlcG8iLCAiW1ZvaWNlXSBlbnN1cmVWb2ljZVRlbXBsYXRlTW9kZWxzIGZhaWxlZDogJHtlLm1lc3NhZ2V9IikKICAgICAgICAgICAgfSIiIgphc3NlcnQgaG9vayBpbiBzLCAnaW5pdCBob29rIG5vdCBmb3VuZCcKcyA9IHMucmVwbGFjZShob29rLCBob29rICsgIiIiCiAgICAgICAgICAgIC8vIHY0MDogZnJlZSBtb2RlbCBhY3RpdmUgd2l0aCBubyBzaWduLWluIGFuZCBubyBzZXR1cC4KICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgIGVuc3VyZUZyZWVEZWZhdWx0UHJvdmlkZXIoKQogICAgICAgICAgICB9IGNhdGNoIChlOiBFeGNlcHRpb24pIHsKICAgICAgICAgICAgICAgIGFuZHJvaWQudXRpbC5Mb2cudygiUHJvdmlkZXJSZXBvIiwgIltGcmVlXSBlbnN1cmVGcmVlRGVmYXVsdFByb3ZpZGVyIGZhaWxlZDogJHtlLm1lc3NhZ2V9IikKICAgICAgICAgICAgfSIiIiwgMSkKZm4gPSAnJycKICAgIC8qKgogICAgICogdjQwOiBzZWVkIGtleWxlc3MgZnJlZSBwcm92aWRlcnMgKyBhIGZhbGxiYWNrIGNoYXQgZ3JvdXAgd2hlbiB0aGUgdXNlcgogICAgICogaGFzIG5vIHByb3ZpZGVyIGF0IGFsbCwgc28gdGhlIGFnZW50IGFuc3dlcnMgd2l0aCBubyBzaWduLWluIGFuZCBubwogICAgICogbWFudWFsIHNldHVwLiBFeGlzdGluZyBzZXR1cHMgYXJlIG5ldmVyIHRvdWNoZWQuCiAgICAgKi8KICAgIGZ1biBlbnN1cmVGcmVlRGVmYXVsdFByb3ZpZGVyKCkgPSBzeW5jaHJvbml6ZWQoY29uZmlnTG9jaykgewogICAgICAgIGVuc3VyZUNvbmZpZ0xvYWRlZCgpCiAgICAgICAgaWYgKF9jb25maWcudmFsdWUuaW5zdGFuY2VzLmlzTm90RW1wdHkoKSkgcmV0dXJuQHN5bmNocm9uaXplZAogICAgICAgIHZhbCBjb25maWcgPSB3b3JraW5nQ29weSgpCiAgICAgICAgdmFsIGdyZXggPSBQcm92aWRlckluc3RhbmNlKAogICAgICAgICAgICBpZCA9ICJmcmVlLWdyZXhsYWJzIiwKICAgICAgICAgICAgbGFiZWwgPSAiRnJlZSIsCiAgICAgICAgICAgIHByb3ZpZGVyVHlwZSA9IFByb3ZpZGVyVHlwZS5vcGVuQUksCiAgICAgICAgICAgIGNyZWRlbnRpYWxUeXBlID0gUHJvdmlkZXJDcmVkZW50aWFsLmFwaUtleSwKICAgICAgICAgICAgY3VzdG9tQmFzZVVSTCA9ICJodHRwczovL3d3dy5ncmV4bGFicy5pbi9hcGkiLAogICAgICAgICkKICAgICAgICB2YWwgbGxtNyA9IFByb3ZpZGVySW5zdGFuY2UoCiAgICAgICAgICAgIGlkID0gImZyZWUtbGxtNyIsCiAgICAgICAgICAgIGxhYmVsID0gIkZyZWUgMiIsCiAgICAgICAgICAgIHByb3ZpZGVyVHlwZSA9IFByb3ZpZGVyVHlwZS5vcGVuQUksCiAgICAgICAgICAgIGNyZWRlbnRpYWxUeXBlID0gUHJvdmlkZXJDcmVkZW50aWFsLmFwaUtleSwKICAgICAgICAgICAgY3VzdG9tQmFzZVVSTCA9ICJodHRwczovL2FwaS5sbG03LmlvIiwKICAgICAgICApCiAgICAgICAgY29uZmlnLmluc3RhbmNlcy5hZGQoZ3JleCkKICAgICAgICBjb25maWcuaW5zdGFuY2VzLmFkZChsbG03KQogICAgICAgIHZhbCBlMSA9IE1vZGVsRW50cnkoCiAgICAgICAgICAgIHByb3ZpZGVySW5zdGFuY2VJZCA9IGdyZXguaWQsCiAgICAgICAgICAgIGJhc2VNb2RlbCA9IExMTU1vZGVsKGlkID0gImF1dG86ZnJlZSIsIGRpc3BsYXlOYW1lID0gImF1dG86ZnJlZSIsIHByb3ZpZGVyID0gIm9wZW5haSIpLAogICAgICAgICAgICBpc0N1c3RvbSA9IHRydWUsCiAgICAgICAgKQogICAgICAgIHZhbCBlMiA9IE1vZGVsRW50cnkoCiAgICAgICAgICAgIHByb3ZpZGVySW5zdGFuY2VJZCA9IGxsbTcuaWQsCiAgICAgICAgICAgIGJhc2VNb2RlbCA9IExMTU1vZGVsKGlkID0gImRlZmF1bHQiLCBkaXNwbGF5TmFtZSA9ICJkZWZhdWx0IiwgcHJvdmlkZXIgPSAib3BlbmFpIiksCiAgICAgICAgICAgIGlzQ3VzdG9tID0gdHJ1ZSwKICAgICAgICApCiAgICAgICAgY29uZmlnLm1vZGVsRW50cmllcy5hZGQoZTEpCiAgICAgICAgY29uZmlnLm1vZGVsRW50cmllcy5hZGQoZTIpCiAgICAgICAgdmFsIGdyb3VwID0gTW9kZWxHcm91cChuYW1lID0gIkZyZWUiKQogICAgICAgIGdyb3VwLm1lbWJlckVudHJ5SWRzLmFkZChlMS5pZCkKICAgICAgICBncm91cC5tZW1iZXJFbnRyeUlkcy5hZGQoZTIuaWQpCiAgICAgICAgY29uZmlnLm1vZGVsR3JvdXBzLmFkZChncm91cCkKICAgICAgICBjb25maWcuZGVmYXVsdFByaW1hcnlHcm91cElkID0gZ3JvdXAuaWQKICAgICAgICBzYXZlQ29uZmlnKGNvbmZpZykKICAgICAgICBhbmRyb2lkLnV0aWwuTG9nLmkoIlByb3ZpZGVyUmVwbyIsICJbRnJlZV0gc2VlZGVkIGtleWxlc3MgZnJlZSBwcm92aWRlcnMgKyBkZWZhdWx0IGdyb3VwIikKICAgIH0KCicnJwphbmNob3IgPSAnICAgIGZ1biBhZGRJbnN0YW5jZShpbnN0YW5jZTogUHJvdmlkZXJJbnN0YW5jZSknCmFzc2VydCBhbmNob3IgaW4gcywgJ2FkZEluc3RhbmNlIGFuY2hvciBub3QgZm91bmQnCnMgPSBzLnJlcGxhY2UoYW5jaG9yLCBmbiArIGFuY2hvciwgMSkKcC53cml0ZV90ZXh0KHMpCnByaW50KCdTRUVEX1BBVENIX09LJykK | base64 -d > /tmp/seed_patch.py
+          python3 /tmp/seed_patch.py nanomuse-full
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: nanomuse-full/android/deps/rclone-mobile/go.sum }
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build nanoMuse natives
+        working-directory: nanomuse-full
+        env: { GOTOOLCHAIN: auto }
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export GOROOT="$(go env GOROOT)" GOPATH="$(go env GOPATH)"
+          export PATH="$GOPATH/bin:$PATH"
+          bash scripts/android/build-natives.sh
+      - name: Build full nanoMuse APK v40
+        working-directory: nanomuse-full/android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug --console=plain --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-40-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-computer-debug-apk
+          path: agent-computer-40-debug.apk
