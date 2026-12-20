@@ -7,11 +7,37 @@ tags:
 - assertVisible: "مرحباً بك في nanoMuse"
 - assertVisible: "تسجيل الدخول (مجانًا)"
 - takeScreenshot: maestro-01-welcome-ar
+# swipe up then back down on the welcome screen, screenshot after each;
+# ends back at the original layout, re-asserted before the tap below
+- swipe:
+    start: "50%, 75%"
+    end: "50%, 38%"
+    duration: 600
+- takeScreenshot: maestro-01b-welcome-after-swipe-up-ar
+- swipe:
+    start: "50%, 38%"
+    end: "50%, 75%"
+    duration: 600
+- takeScreenshot: maestro-01c-welcome-after-swipe-down-ar
+- assertVisible: "تسجيل الدخول (مجانًا)"
 - tapOn: "تسجيل الدخول (مجانًا)"
 - assertVisible: "البدء مع nanoMuse Cloud"
 - assertVisible: "برمز"
 - assertVisible: "المتابعة بحساب Google"
 - takeScreenshot: maestro-02-sign-in-ar
+# same up/down swipe on the sign-in screen, screenshot after each;
+# ends back at the original layout, re-asserted before the tap below
+- swipe:
+    start: "50%, 75%"
+    end: "50%, 38%"
+    duration: 600
+- takeScreenshot: maestro-02a1-sign-in-after-swipe-up-ar
+- swipe:
+    start: "50%, 38%"
+    end: "50%, 75%"
+    duration: 600
+- takeScreenshot: maestro-02a2-sign-in-after-swipe-down-ar
+- assertVisible: "المتابعة بحساب Google"
 - tapOn: "المتابعة بحساب Google"
 - takeScreenshot: maestro-02b-google-picker
 - pressKey: Back

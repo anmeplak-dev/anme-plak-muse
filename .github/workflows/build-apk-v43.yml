@@ -43,6 +43,8 @@ jobs:
         run: python3 patch-arabic.py nanomuse-full arabic/values-ar
       - name: Apply Google one-tap sign-in channel
         run: python3 patch-google.py nanomuse-full
+      - name: Lighten login movement + exact black/wine splash logo
+        run: python3 patch-scroll.py nanomuse-full
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/setup-go@v5
@@ -63,8 +65,8 @@ jobs:
         working-directory: nanomuse-full/android/src/android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:assembleDebug --console=plain --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-43-debug.apk"
+          ./gradlew :app:assembleRelease --console=plain --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/agent-computer-43-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/agent-computer-43-debug.apk"
       - name: Arabic lint check (MissingTranslation etc, values-ar gate)
         working-directory: nanomuse-full/android/src/android

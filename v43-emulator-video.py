@@ -13,6 +13,15 @@ def shot(n):
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
     print("shot", n, os.path.getsize(f"{OUT}/{n}.png"), flush=True)
 
+def swipe_up_down(after_up, after_down):
+    """Finger up (scroll content) then back down, shot after each direction.
+    Caller takes the 'before' shot first. Ends back where it started, so the
+    following tap_contains sees the original layout again."""
+    adb("shell", "input", "swipe", "540", "1800", "540", "900", "600"); time.sleep(2)
+    shot(after_up)
+    adb("shell", "input", "swipe", "540", "900", "540", "1800", "600"); time.sleep(2)
+    shot(after_down)
+
 def dump():
     adb("shell", "uiautomator", "dump", "/sdcard/window_dump.xml")
     return adb("shell", "cat", "/sdcard/window_dump.xml")
@@ -49,14 +58,15 @@ for _ in range(25):
         break
 print("ARABIC_ON_SCREEN:", arabic, flush=True)
 time.sleep(3)
-shot("01-welcome-ar")
-# scroll a little to show RTL layout, then back
-adb("shell", "input", "swipe", "540", "1800", "540", "900", "600"); time.sleep(2)
-shot("02-welcome-scroll-ar")
-adb("shell", "input", "swipe", "540", "900", "540", "1800", "600"); time.sleep(2)
+shot("01-welcome-ar")  # before swipe
+# swipe up then back down on the welcome screen, shot after each direction
+swipe_up_down("02-welcome-scroll-ar", "02b-welcome-after-swipe-down-ar")
 ok_signin = tap_contains("تسجيل الدخول")
 if ok_signin:
-    shot("03-sign-in-ar")
+    shot("03-sign-in-ar")  # before swipe
+    # same up/down swipe on the sign-in screen, shot after each direction;
+    # ends back at the original layout before the Google tap below
+    swipe_up_down("03a-sign-in-after-swipe-up-ar", "03a2-sign-in-after-swipe-down-ar")
     time.sleep(2)
     if tap_contains("المتابعة بحساب Google"):
         shot("03b-google-picker")
