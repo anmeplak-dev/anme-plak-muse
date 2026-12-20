@@ -64,6 +64,26 @@ jobs:
           ./gradlew :app:assembleDebug --console=plain --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/agent-computer-43-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/agent-computer-43-debug.apk"
+      - name: Arabic lint check (MissingTranslation etc, values-ar gate)
+        working-directory: nanomuse-full/android/src/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:lintDebug --console=plain --no-daemon || true
+          ls -l app/build/reports/ || true
+      - name: Fail if lint found values-ar translation issues
+        run: python3 check-arabic-lint.py
+      - name: Check Arabic and pseudolocales are in the APK
+        run: |
+          AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT2 dump configurations agent-computer-43-debug.apk | tee /tmp/configs.txt | grep -E '^(ar|en-XA|ar-XB)' || true
+          grep -qx 'ar' /tmp/configs.txt
+          grep -qE 'en-XA|ar-XB' /tmp/configs.txt
+          echo PSEUDOLOCALES_OK
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v43-lint-report
+          path: nanomuse-full/android/src/android/app/build/reports/
       - uses: actions/upload-artifact@v4
         with:
           name: agent-computer-43-debug-apk
@@ -77,6 +97,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: agent-computer-43-debug-apk
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install Maestro (pinned)
+        run: |
+          export MAESTRO_VERSION=2.11.0
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+          $HOME/.maestro/bin/maestro --version
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -92,7 +120,12 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           emulator-boot-timeout: 600
-          script: python3 v43-emulator-video.py; ls -l v43-video/
+          script: |
+            python3 v43-emulator-video.py; VIDEO=$?
+            maestro test --format junit --output v43-video/maestro-report.xml --test-output-dir v43-video/maestro .maestro/arabic-login.yaml; MAESTRO=$?
+            ls -lR v43-video/
+            echo "video=$VIDEO maestro=$MAESTRO"
+            test $VIDEO -eq 0 -a $MAESTRO -eq 0
       - name: Upload video and screenshots
         if: always()
         uses: actions/upload-artifact@v4

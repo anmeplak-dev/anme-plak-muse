@@ -18,6 +18,20 @@ for fn in ('strings.xml', 'nm_strings.xml'):
     shutil.copyfile(src / fn, dest / fn)
     print('arabic ->', dest / fn)
 
+# Android Lint translation/RTL checks + pseudolocales (en-XA / ar-XB)
+lint_src = src.parent / 'lint.xml'
+if lint_src.exists():
+    shutil.copyfile(lint_src, main.parent.parent / 'lint.xml')
+    print('lint.xml ->', main.parent.parent / 'lint.xml')
+gradle = main.parent.parent / 'build.gradle.kts'
+g = gradle.read_text()
+assert 'isPseudoLocalesEnabled' not in g
+anchor = '    buildTypes {\n        release {'
+assert anchor in g, 'buildTypes anchor missing'
+g = g.replace(anchor, '    buildTypes {\n        debug {\n            isPseudoLocalesEnabled = true\n        }\n        release {', 1)
+gradle.write_text(g)
+print('pseudolocales enabled for debug')
+
 # declare ar for per-app language settings
 lc = res / 'xml/locales_config.xml'
 s = lc.read_text()

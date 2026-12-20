@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Arabic check: only translation/RTL issues are errors here;
+         everything else keeps the project's own lint configuration
+         in build.gradle.kts. The CI step additionally fails if any
+         MissingTranslation issue points at values-ar. -->
+    <issue id="MissingTranslation" severity="error" />
+    <issue id="ExtraTranslation" severity="error" />
+    <issue id="MissingQuantity" severity="error" />
+    <issue id="ImpliedQuantity" severity="error" />
+    <issue id="StringFormatMatches" severity="error" />
+    <issue id="StringFormatCount" severity="error" />
+    <issue id="RtlHardcoded" severity="warning" />
+    <issue id="RtlCompat" severity="warning" />
+    <issue id="RtlEnabled" severity="error" />
+</lint>

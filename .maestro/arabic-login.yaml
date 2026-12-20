@@ -1,0 +1,19 @@
+appId: dev.anmeplak.agent
+name: Arabic login screens (RTL)
+tags:
+  - arabic
+---
+- launchApp
+- assertVisible: "مرحباً بك في nanoMuse"
+- assertVisible: "تسجيل الدخول (مجانًا)"
+- takeScreenshot: maestro-01-welcome-ar
+- tapOn: "تسجيل الدخول (مجانًا)"
+- assertVisible: "البدء مع nanoMuse Cloud"
+- assertVisible: "برمز"
+- takeScreenshot: maestro-02-sign-in-ar
+- pressKey: Back
+- assertVisible: "استخدام مفتاح API خاص بك بدلاً من ذلك"
+- tapOn: "استخدام مفتاح API خاص بك بدلاً من ذلك"
+- assertVisible: "إضافة مزوّد"
+- assertVisible: "اختيار المزوّد"
+- takeScreenshot: maestro-03-own-key-ar
