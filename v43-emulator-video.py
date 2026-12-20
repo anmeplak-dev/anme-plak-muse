@@ -58,12 +58,25 @@ ok_signin = tap_contains("تسجيل الدخول")
 if ok_signin:
     shot("03-sign-in-ar")
     time.sleep(2)
+    if tap_contains("المتابعة بحساب Google"):
+        shot("03b-google-picker")
+        time.sleep(2)
+        adb("shell", "input", "keyevent", "4"); time.sleep(3)
+        shot("03c-back-sign-in-ar")
     adb("shell", "input", "keyevent", "4"); time.sleep(3)
     shot("04-back-welcome-ar")
 ok_key = tap_contains("API")
 if ok_key:
     shot("05-own-key-ar")
     time.sleep(3)
+# session persistence check: close the app fully and reopen it
+adb("shell", "am", "force-stop", PKG); time.sleep(2)
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(6)
+xml = dump()
+print("REOPEN_WELCOME_AR:", "مرحباً بك" in xml, "REOPEN_GOOGLE_OR_HOME:", ("تسجيل الدخول" in xml), flush=True)
+shot("06-reopen-ar")
+time.sleep(2)
 # stop recording
 adb("shell", "pkill", "-INT", "screenrecord")
 try:

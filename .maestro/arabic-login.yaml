@@ -10,7 +10,12 @@ tags:
 - tapOn: "تسجيل الدخول (مجانًا)"
 - assertVisible: "البدء مع nanoMuse Cloud"
 - assertVisible: "برمز"
+- assertVisible: "المتابعة بحساب Google"
 - takeScreenshot: maestro-02-sign-in-ar
+- tapOn: "المتابعة بحساب Google"
+- takeScreenshot: maestro-02b-google-picker
+- pressKey: Back
+- assertVisible: "المتابعة بحساب Google"
 - pressKey: Back
 - assertVisible: "استخدام مفتاح API خاص بك بدلاً من ذلك"
 - tapOn: "استخدام مفتاح API خاص بك بدلاً من ذلك"

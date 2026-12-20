@@ -41,6 +41,8 @@ jobs:
         run: python3 patch-v42.py nanomuse-full v42-assets/anme_logo.png
       - name: Apply full Arabic translation
         run: python3 patch-arabic.py nanomuse-full arabic/values-ar
+      - name: Apply Google one-tap sign-in channel
+        run: python3 patch-google.py nanomuse-full
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/setup-go@v5
