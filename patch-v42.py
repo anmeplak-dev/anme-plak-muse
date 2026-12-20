@@ -182,12 +182,12 @@ s = addp.read_text()
 assert 'darkColorScheme' not in s
 s = s.replace('import androidx.compose.material3.MaterialTheme',
               'import androidx.compose.material3.MaterialTheme\nimport androidx.compose.material3.darkColorScheme', 1)
-assert '    when (step) {' in s
-s = s.replace('    when (step) {',
+assert '    when (step) {\n        AddProviderStep.CHOOSE_TYPE -> ChooseProviderScreen(' in s
+s = s.replace('    when (step) {\n        AddProviderStep.CHOOSE_TYPE -> ChooseProviderScreen(',
     '    MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFC1122F), onPrimary = Color.White, '
     'background = Color.Black, surface = Color.Black, onSurface = Color.White, '
     'onSurfaceVariant = Color(0xFFB8B8BE), surfaceVariant = Color(0xFF1A1A1E), '
-    'outlineVariant = Color(0xFF2E2E33))) {\n    when (step) {', 1)
+    'outlineVariant = Color(0xFF2E2E33))) {\n    when (step) {\n        AddProviderStep.CHOOSE_TYPE -> ChooseProviderScreen(', 1)
 anchor = '    }\n}\n\n/** Display order'
 assert anchor in s
 s = s.replace(anchor, '    }\n    }\n}\n\n/** Display order', 1)
