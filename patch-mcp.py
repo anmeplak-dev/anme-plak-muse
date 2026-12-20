@@ -38,6 +38,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
+import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
@@ -76,6 +77,31 @@ class McpServer(private val context: Context) {
         private const val MAX_ECHO_CHARS = 10_000
         private const val MAX_IMAGE_B64 = 700_000
         private const val CHANNEL_FILE = "mcp-channel.json"
+
+        private var instance: McpServer? = null
+        fun isEnabled(context: Context): Boolean =
+            context.getSharedPreferences("mcp", Context.MODE_PRIVATE).getBoolean("mcp_enabled", true)
+        fun isRunning(): Boolean = instance?.started == true
+        fun startIfEnabled(context: Context) {
+            if (isEnabled(context)) McpServer(context.applicationContext).start()
+        }
+        fun setEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("mcp", Context.MODE_PRIVATE).edit()
+                .putBoolean("mcp_enabled", enabled).apply()
+            if (enabled) McpServer(context.applicationContext).start() else instance?.stop()
+        }
+        fun token(context: Context): String = McpServer(context.applicationContext).loadOrCreateToken()
+        fun localUrl(context: Context): String {
+            val ip = runCatching {
+                NetworkInterface.getNetworkInterfaces().toList()
+                    .flatMap { it.inetAddresses.toList() }
+                    .firstOrNull { !it.isLoopbackAddress && it.hostAddress?.contains(':') == false }
+                    ?.hostAddress
+            }.getOrNull() ?: "127.0.0.1"
+            return "http://$ip:$PORT/mcp"
+        }
+        fun channelData(context: Context): JSONObject =
+            McpServer(context.applicationContext).loadChannel()
         private val TOOL_NAMES = listOf(
             "ping", "app_info", "capabilities_list", "device_status", "echo_text",
             "channel_post", "channel_list", "channel_reply", "channel_replies",
@@ -100,8 +126,18 @@ class McpServer(private val context: Context) {
         socket.reuseAddress = true
         serverSocket = socket
         started = true
+        instance = this
         Thread({ acceptLoop(socket) }, "mcp-server").apply { isDaemon = true }.start()
         Log.i(TAG, "MCP server listening on port $PORT (POST /mcp, Bearer token required)")
+    }
+
+
+    @Synchronized
+    fun stop() {
+        started = false
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        Log.i(TAG, "MCP server stopped")
     }
 
     private fun acceptLoop(socket: ServerSocket) {
@@ -613,14 +649,257 @@ hook = '''        // MCP server (ANME): stateless Streamable HTTP on port 8766,
         // Bearer token always required, safe tools plus connected-models channel.
         // Always on (not debug-only); a failure here must never stop the app.
         try {
-            com.openminis.app.mcp.McpServer(this).start()
+            com.openminis.app.mcp.McpServer.startIfEnabled(this)
         } catch (t: Throwable) {
             Log.w("MinisApp", "Failed to start MCP server: ${t.message}")
         }
 
 '''
 s = s.replace(anchor, hook + anchor, 1)
-assert 'com.openminis.app.mcp.McpServer(this).start()' in s
+assert 'com.openminis.app.mcp.McpServer.startIfEnabled(this)' in s
 minis_app.write_text(s)
 print('MinisApp.kt: MCP launch hook added next to DebugServer')
 print('MCP_PATCH_OK')
+
+
+# 3) Settings section: MCP toggle, copy URL/token, connected models, channel
+settings_file = main / 'java/com/openminis/app/ui/settings/SettingsScreen.kt'
+st = settings_file.read_text()
+assert 'onMcpChannelClick' not in st
+st = st.replace("    onMcpClick: () -> Unit = {},",
+                "    onMcpClick: () -> Unit = {},\n    onMcpChannelClick: () -> Unit = {}, // ANME: MCP server + connected-models channel", 1)
+connectors_row = 'io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_connectors_title), icon = Icons.Outlined.Link, onClick = onConnectorsClick)'
+assert st.count(connectors_row) == 1
+st = st.replace(connectors_row, connectors_row + """
+                io.github.nanomuse.ui.muse.MuseRowDivider()
+                // ANME: this app as an MCP tool + the connected-models channel.
+                io.github.nanomuse.ui.muse.MuseRow(
+                    title = stringResource(R.string.nm_mcp_channel_title),
+                    icon = Icons.Outlined.Link,
+                    value = stringResource(if (com.openminis.app.mcp.McpServer.isEnabled(context)) R.string.nm_mcp_channel_on else R.string.nm_mcp_channel_off),
+                    onClick = onMcpChannelClick,
+                )""", 1)
+settings_file.write_text(st)
+print('SettingsScreen.kt: MCP channel row added after Connectors')
+
+nav_file = main / 'java/com/openminis/app/ui/navigation/AppNavigation.kt'
+nv = nav_file.read_text()
+assert 'MCP_CHANNEL' not in nv
+nv = nv.replace('    const val MCP = "mcp"',
+                '    const val MCP = "mcp"\n    const val MCP_CHANNEL = "mcp_channel" // ANME: MCP server + channel settings', 1)
+nv = nv.replace("                onMcpClick = { navController.safeNavigate(Routes.MCP) },",
+                "                onMcpClick = { navController.safeNavigate(Routes.MCP) },\n                onMcpChannelClick = { navController.safeNavigate(Routes.MCP_CHANNEL) },", 1)
+mcp_block_anchor = """        // [T-soul-md] SOUL.md editor."""
+assert nv.count(mcp_block_anchor) == 1
+nv = nv.replace(mcp_block_anchor, """        // ANME: MCP server toggle, copy URL/token, connected models, channel.
+        composable(Routes.MCP_CHANNEL) {
+            com.openminis.app.mcp.McpChannelScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+""" + mcp_block_anchor, 1)
+nav_file.write_text(nv)
+print('AppNavigation.kt: mcp_channel route added')
+
+# strings, English + Arabic
+STRINGS = {
+    'nm_mcp_channel_title': ('MCP and channel', 'MCP والقناة'),
+    'nm_mcp_channel_on': ('On', 'شغال'),
+    'nm_mcp_channel_off': ('Off', 'مطفي'),
+    'nm_mcp_copy_url': ('Copy URL', 'انسخ الرابط'),
+    'nm_mcp_copy_token': ('Copy token', 'انسخ التوكن'),
+    'nm_mcp_connected_models': ('Connected models', 'النماذج المتصلة'),
+    'nm_mcp_channel_messages': ('Channel messages', 'رسائل القناة'),
+    'nm_mcp_no_models': ('No model has posted or replied yet', 'لسا ما في نموذج نشر أو رد'),
+    'nm_mcp_no_messages': ('No messages yet', 'لسا ما في رسائل'),
+    'nm_mcp_refresh': ('Refresh', 'حدّث'),
+    'nm_mcp_url_label': ('MCP URL on this phone', 'رابط MCP على هاد التلفون'),
+    'nm_mcp_token_label': ('Token (Bearer)', 'التوكن (Bearer)'),
+    'nm_mcp_copied': ('Copied', 'اننسخ'),
+}
+for rel, idx in [('res/values/nm_strings.xml', 0), ('res/values-ar/nm_strings.xml', 1)]:
+    f = main / rel
+    if not f.exists():
+        continue
+    x = f.read_text()
+    for name, pair in STRINGS.items():
+        if f'name="{name}"' not in x:
+            x = x.replace('</resources>', f'    <string name="{name}">{pair[idx]}</string>\n</resources>', 1)
+    f.write_text(x)
+    print(rel, 'MCP strings added')
+
+MCP_CHANNEL_SCREEN_KT = r"""package com.openminis.app.mcp
+
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+import org.json.JSONObject
+
+/** ANME: MCP server settings and the connected-models channel. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun McpChannelScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var refresh by remember { mutableIntStateOf(0) }
+    var enabled by remember { mutableStateOf(McpServer.isEnabled(context)) }
+    var copied by remember { mutableStateOf(false) }
+    val url = remember(refresh) { McpServer.localUrl(context) }
+    val token = remember(refresh) { McpServer.token(context) }
+    val channel = remember(refresh) { McpServer.channelData(context) }
+    val messages = channel.optJSONArray("messages")
+    val models = remember(refresh) {
+        val seen = linkedMapOf<String, Long>()
+        if (messages != null) {
+            for (i in 0 until messages.length()) {
+                val m = messages.getJSONObject(i)
+                val sender = m.optString("sender")
+                if (sender.isNotEmpty()) seen[sender] = maxOf(seen[sender] ?: 0L, m.optLong("createdAt"))
+                val replies = m.optJSONArray("replies")
+                if (replies != null) for (j in 0 until replies.length()) {
+                    val r = replies.getJSONObject(j)
+                    val rs = r.optString("sender")
+                    if (rs.isNotEmpty()) seen[rs] = maxOf(seen[rs] ?: 0L, r.optLong("createdAt"))
+                }
+            }
+        }
+        seen.entries.sortedByDescending { it.value }.map { it.key }
+    }
+    Scaffold(
+        containerColor = io.github.nanomuse.ui.home.MuseTones.canvas,
+        topBar = {
+            io.github.nanomuse.ui.muse.MuseTopAppBar(
+                title = { Text(stringResource(R.string.nm_mcp_channel_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.nm_mcp_channel_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(stringResource(if (enabled) R.string.nm_mcp_channel_on else R.string.nm_mcp_channel_off))
+                Switch(checked = enabled, onCheckedChange = {
+                    enabled = it
+                    McpServer.setEnabled(context, it)
+                    refresh++
+                })
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.nm_mcp_url_label), style = MaterialTheme.typography.labelLarge)
+            Text(url, style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(url)); copied = true }) {
+                Text(stringResource(R.string.nm_mcp_copy_url))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.nm_mcp_token_label), style = MaterialTheme.typography.labelLarge)
+            Text(token.take(8) + "…", style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(token)); copied = true }) {
+                Text(stringResource(R.string.nm_mcp_copy_token))
+            }
+            if (copied) Text(stringResource(R.string.nm_mcp_copied), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(20.dp))
+            Text(stringResource(R.string.nm_mcp_connected_models), style = MaterialTheme.typography.titleMedium)
+            if (models.isEmpty()) {
+                Text(stringResource(R.string.nm_mcp_no_models), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                models.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.nm_mcp_channel_messages),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = { refresh++ }) { Text(stringResource(R.string.nm_mcp_refresh)) }
+            }
+            if (messages == null || messages.length() == 0) {
+                Text(stringResource(R.string.nm_mcp_no_messages), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                for (i in messages.length() - 1 downTo 0) {
+                    val m: JSONObject = messages.getJSONObject(i)
+                    Spacer(Modifier.height(12.dp))
+                    Text("${m.optString("sender")}: ${m.optString("text")}", style = MaterialTheme.typography.bodyLarge)
+                    val replies = m.optJSONArray("replies")
+                    if (replies != null) for (j in 0 until replies.length()) {
+                        val r = replies.getJSONObject(j)
+                        val text = r.optString("text")
+                        if (text.isNotEmpty()) {
+                            Text("  ${r.optString("sender")}: $text", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        val image = r.optString("imageBase64")
+                        if (image.isNotEmpty()) {
+                            val bitmap = remember(image) {
+                                runCatching {
+                                    val bytes = Base64.decode(image, Base64.DEFAULT)
+                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                }.getOrNull()
+                            }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = r.optString("sender"),
+                                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+"""
+screen_file = main / 'java/com/openminis/app/mcp/McpChannelScreen.kt'
+screen_file.parent.mkdir(parents=True, exist_ok=True)
+screen_file.write_text(MCP_CHANNEL_SCREEN_KT)
+print('McpChannelScreen.kt written')
