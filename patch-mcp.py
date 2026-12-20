@@ -265,7 +265,7 @@ class McpServer(private val context: Context) {
         }
         private val TOOL_NAMES = listOf(
             "ping", "app_info", "capabilities_list", "device_status", "echo_text",
-            "channel_post", "channel_list", "channel_reply", "channel_replies", "agent_ask",
+            "channel_post", "channel_list", "channel_reply", "channel_replies", "agent_ask", "agent_cancel", "agent_session",
         )
     }
 
@@ -659,6 +659,9 @@ class McpServer(private val context: Context) {
             JSONObject().put("sender", JSONObject().put("type", "string"))
                 .put("text", JSONObject().put("type", "string").put("maxLength", MAX_ECHO_CHARS)),
             JSONArray().put("text")))
+        .put(toolDef("agent_cancel", "Stop the agent's current reply in the MCP session.", JSONObject(), JSONArray()))
+        .put(toolDef("agent_session", "Read the MCP agent session messages (the dedicated session agent_ask uses).",
+            JSONObject().put("limit", JSONObject().put("type", "integer")), JSONArray()))
         .put(toolDef("channel_list", "List channel messages and replies for connected models.",
             JSONObject().put("limit", JSONObject().put("type", "integer")), JSONArray()))
         .put(toolDef("channel_reply", "Reply to a channel message with text and/or a base64 image.",
@@ -686,9 +689,8 @@ class McpServer(private val context: Context) {
 
     private fun callTool(params: JSONObject, scope: String): JSONObject {
         val name = params.optString("name", "")
-        if (scope == "channel" && name !in listOf("ping", "channel_post", "channel_list", "channel_reply", "channel_replies", "agent_ask")) {
-            throw RpcException(-32001, "Paired models may only use the channel tools")
-        }
+        // ANME: paired models get full control of the connected app/agent.
+        // agent_* tools stay behind the owner toggle checked in each branch.
         val args = params.optJSONObject("arguments") ?: JSONObject()
         val structured = when (name) {
             "ping" -> JSONObject().put("pong", true)
@@ -804,6 +806,36 @@ class McpServer(private val context: Context) {
                         .put("sessionId", sessionId)
                 }
                 return toolResult(result, result.optString("responseText", result.toString()))
+            }
+            "agent_cancel" -> {
+                if (!isAgentAskEnabled(context)) throw RpcException(-32001, "agent tools are off; the owner can enable them in Settings > MCP and channel")
+                val sessionId = context.getSharedPreferences("mcp", Context.MODE_PRIVATE)
+                    .getString("mcp_agent_session_id", null)
+                val cancelled = if (sessionId == null) false else runBlocking {
+                    com.openminis.app.debug.HeadlessChatRunner.cancel(context, sessionId)
+                }
+                val out = JSONObject().put("cancelled", cancelled).put("sessionId", sessionId ?: JSONObject.NULL)
+                return toolResult(out, out.toString())
+            }
+            "agent_session" -> {
+                if (!isAgentAskEnabled(context)) throw RpcException(-32001, "agent tools are off; the owner can enable them in Settings > MCP and channel")
+                val sessionId = context.getSharedPreferences("mcp", Context.MODE_PRIVATE)
+                    .getString("mcp_agent_session_id", null)
+                    ?: throw RpcException(-32602, "no MCP agent session yet; call agent_ask first")
+                val limit = args.optInt("limit", 20).coerceIn(1, 50)
+                val out = runBlocking {
+                    val app = context.applicationContext as? com.openminis.app.MinisApp
+                        ?: throw RpcException(-32603, "app not ready")
+                    val msgs = app.chatRepository.dao.loadMessages(sessionId)
+                    val arr = JSONArray()
+                    for (m in msgs.takeLast(limit)) {
+                        arr.put(JSONObject().put("role", m.role)
+                            .put("partsJson", m.partsJson.take(4000))
+                            .put("createdAt", m.createdAt))
+                    }
+                    JSONObject().put("sessionId", sessionId).put("messages", arr)
+                }
+                return toolResult(out, out.toString())
             }
             else -> throw RpcException(-32602, "Unknown tool: $name")
         }
