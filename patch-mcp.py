@@ -900,6 +900,9 @@ STRINGS = {
     'nm_mcp_pair_none': ('No pending connection requests', 'ما في طلبات ربط معلقة'),
     'nm_mcp_pair_wants': ('wants to connect to the channel', 'بدو يتصل بالقناة'),
     'nm_mcp_revoke': ('Disconnect', 'افصل'),
+    'nm_mcp_public_url_label': ('Public HTTPS URL (for Claude)', 'رابط https العام (لـClaude)'),
+    'nm_mcp_public_url_hint': ('Paste the https link here once', 'الصق رابط https هون مرة وحدة'),
+    'nm_mcp_save': ('Save', 'احفظ'),
 }
 for rel, idx in [('res/values/nm_strings.xml', 0), ('res/values-ar/nm_strings.xml', 1)]:
     f = main / rel
@@ -934,6 +937,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -1028,6 +1032,33 @@ fun McpChannelScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.nm_mcp_copy_token))
             }
             if (copied) Text(stringResource(R.string.nm_mcp_copied), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(16.dp))
+            // ANME: the public https link lives here, next to the local URL.
+            var publicUrl by remember {
+                mutableStateOf(
+                    context.getSharedPreferences("mcp", android.content.Context.MODE_PRIVATE)
+                        .getString("mcp_public_url", "") ?: "",
+                )
+            }
+            Text(stringResource(R.string.nm_mcp_public_url_label), style = MaterialTheme.typography.labelLarge)
+            OutlinedTextField(
+                value = publicUrl,
+                onValueChange = { publicUrl = it },
+                placeholder = { Text(stringResource(R.string.nm_mcp_public_url_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Row {
+                Button(onClick = {
+                    context.getSharedPreferences("mcp", android.content.Context.MODE_PRIVATE)
+                        .edit().putString("mcp_public_url", publicUrl.trim()).apply()
+                    copied = true
+                }) { Text(stringResource(R.string.nm_mcp_save)) }
+                Spacer(Modifier.padding(horizontal = 6.dp))
+                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(publicUrl.trim())); copied = true }) {
+                    Text(stringResource(R.string.nm_mcp_copy_url))
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.nm_mcp_connected_models), style = MaterialTheme.typography.titleMedium)
             if (models.isEmpty()) {
